@@ -35,21 +35,31 @@ export function parcalardanTablo(parcalar: Parca[], satirToleransi = 3): string[
     return out;
   });
 
-  // 3) sütun başlangıçlarını kümele (tüm satırlarda)
-  const xler = hucreler.flat().map((h) => h.x).sort((a, b) => a - b);
-  const kumeler: number[] = [];
-  for (const x of xler) {
-    if (!kumeler.length || x - kumeler[kumeler.length - 1] > 14) kumeler.push(x);
+  // 3) sütun bantları: birden çok hücreli satırlardaki yazıların kapladığı
+  //    yatay aralıkları birleştir. Böylece ortalı başlık ile sola yaslı veri
+  //    aynı sütuna düşer; başlık gibi tek hücreli satırlar bantları bozmaz.
+  const araliklar = hucreler.filter((r) => r.length >= 2).flat().map((h) => [h.x, h.x + h.w] as [number, number]).sort((a, b) => a[0] - b[0]);
+  const bantlar: [number, number][] = [];
+  for (const [a, b] of araliklar) {
+    const son = bantlar[bantlar.length - 1];
+    if (son && a <= son[1] + 2) son[1] = Math.max(son[1], b);
+    else bantlar.push([a, b]);
   }
-  const sutunBul = (x: number) => {
-    let i = 0;
-    for (let k = 0; k < kumeler.length; k++) if (kumeler[k] <= x + 2) i = k;
-    return i;
+  if (!bantlar.length) for (const h of hucreler.flat()) bantlar.push([h.x, h.x + h.w]);
+  const sutunBul = (h: Parca) => {
+    const orta = h.x + h.w / 2;
+    let en = 0;
+    let enUzak = Infinity;
+    bantlar.forEach(([a, b], i) => {
+      const uzak = orta < a ? a - orta : orta > b ? orta - b : 0;
+      if (uzak < enUzak) { enUzak = uzak; en = i; }
+    });
+    return en;
   };
   return hucreler
     .map((r) => {
-      const satir = Array(kumeler.length).fill('') as string[];
-      for (const h of r) { const i = sutunBul(h.x); satir[i] = satir[i] ? `${satir[i]} ${h.s}` : h.s; }
+      const satir = Array(bantlar.length).fill('') as string[];
+      for (const h of r) { const i = r.length === 1 ? sutunBul({ ...h, w: 0 }) : sutunBul(h); satir[i] = satir[i] ? `${satir[i]} ${h.s}` : h.s; }
       return satir.map((c) => c.trim());
     })
     .filter((r) => r.some(Boolean))

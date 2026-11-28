@@ -112,6 +112,20 @@ export function ornekVeri(subePerSeviye = 4): VeriSeti {
     if (i % 7 === 3) for (let s = 0; s < 2; s++) t.kisit[(i + 1) % 5][s] = true;
   });
   v.ogretmenler = ogretmenler;
+  // örnek öğrenciler (veli telefonları hayalîdir)
+  let no = 100;
+  v.siniflar.forEach((s, si) => {
+    for (let k = 0; k < s.ogrenciSayisi; k++) {
+      const ad = ADLAR[(si * 13 + k * 7) % ADLAR.length];
+      const soyad = SOYADLAR[(si * 5 + k * 11) % SOYADLAR.length];
+      v.ogrenciler.push({
+        id: uid(), sinifId: s.id, no: String(++no), ad, soyad, tc: '', cinsiyet: k % 2 ? 'K' : 'E',
+        veliAd: `${ADLAR[(si + k * 3) % ADLAR.length]} ${soyad}`, veliTel: `0555${String(1000000 + si * 100 + k).slice(-7)}`,
+      });
+    }
+    s.kizSayisi = Math.floor(s.ogrenciSayisi / 2);
+    s.erkekSayisi = s.ogrenciSayisi - s.kizSayisi;
+  });
   v.siniflar.forEach((s, i) => {
     const turkce = v.atamalar.find((a) => a.sinifId === s.id && dersAd.get(a.dersId) === 'Türkçe');
     s.sinifOgretmeniId = turkce?.ogretmenId ?? ogretmenler[i % ogretmenler.length].id;
