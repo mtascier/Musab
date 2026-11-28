@@ -58,7 +58,7 @@ Her oturum dönüşünde buradan devam edilir. [x] = bitti, [ ] = yapılacak, [~
 - [ ] Sınav takvimi, demirbaş (sonraya)
 
 ### H. Teslim
-- [ ] Testler, ekran kontrolleri, yeni sürüm (Windows kurulum), README, kullanıcıya özet
+- [x] Testler, ekran kontrolleri, yeni sürüm v1.1.0 (Windows kurulum), README, kullanıcıya özet
 
 ## Durum (29.11.2026 gece)
 - A–G büyük ölçüde tamamlandı; H (sürüm) yapılıyor: videolar yeni arayüzle yeniden kaydedildi, README güncellendi, v1.1.0 yayını.
