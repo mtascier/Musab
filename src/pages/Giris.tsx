@@ -68,6 +68,7 @@ export default function Giris() {
           {bekle ? 'Lütfen bekleyin…' : kurulum ? 'Hesabı oluştur ve başla' : 'Giriş'}
         </button>
         {!kurulum && <p className="soluk" style={{ fontSize: 13, marginBottom: 0 }}>Şifrenizi unuttuysanız okul yöneticisinden sıfırlamasını isteyin.</p>}
+        {navigator.userAgent.includes('OkulDersProgramiMobil') && <p style={{ fontSize: 13, marginBottom: 0 }}><a href="http://localhost/?degistir=1">Sunucu adresini değiştir</a></p>}
         {kurulum && adresler.length > 0 && (
           <p className="soluk" style={{ fontSize: 13, marginBottom: 0 }}>
             Okul ağındaki diğer bilgisayarlar bu sisteme şu adresle girebilir: <b>{adresler[0].adres}</b>

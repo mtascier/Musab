@@ -1,0 +1,15 @@
+{
+  "appId": "tr.okul.dersprogrami",
+  "appName": "Okul Ders Programı",
+  "webDir": "www",
+  "appendUserAgent": "OkulDersProgramiMobil",
+  "backgroundColor": "#16304f",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
