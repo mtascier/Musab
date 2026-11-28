@@ -1,0 +1,14 @@
+name: Özellik İsteği
+description: Uygulamaya eklenmesini istediğiniz bir özellik
+labels: [özellik]
+body:
+  - type: textarea
+    id: istek
+    attributes:
+      label: Ne eklensin?
+    validations:
+      required: true
+  - type: textarea
+    id: neden
+    attributes:
+      label: Hangi işinizi kolaylaştıracak?

@@ -1,0 +1,20 @@
+name: Hata Bildirimi
+description: Uygulamada bir sorunla karşılaştınız mı?
+labels: [hata]
+body:
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu?
+      description: Hangi ekranda, ne yaptığınızda sorun çıktı?
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Ne olmasını bekliyordunuz?
+  - type: input
+    id: tarayici
+    attributes:
+      label: Tarayıcı
+      placeholder: Chrome, Edge, Firefox…
