@@ -19,6 +19,9 @@ export interface Tablo {
 }
 
 export async function dosyaOku(dosya: File): Promise<Tablo[]> {
+  const ad = dosya.name.toLowerCase();
+  if (ad.endsWith('.pdf')) return (await import('./belge')).pdfOku(dosya);
+  if (ad.endsWith('.docx') || ad.endsWith('.doc')) return (await import('./belge')).wordOku(dosya);
   const buf = await dosya.arrayBuffer();
   const wb = XLSX.read(buf, { type: 'array', cellDates: false, codepage: 1254 });
   return wb.SheetNames.map((ad) => ({

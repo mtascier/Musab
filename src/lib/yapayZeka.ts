@@ -122,3 +122,72 @@ export function hataMetni(e: unknown): string {
   if (e instanceof Anthropic.APIError) return `Yapay zekâ hatası (${e.status}): ${e.message}`;
   return (e as Error)?.message ?? String(e);
 }
+
+// ---------------------------------------------------------------------------
+// Belgeden (PDF / Word / resim) liste çıkarma
+// ---------------------------------------------------------------------------
+import { ALANLAR, type AktarimTuru } from './aktarim';
+
+const dosyaBase64 = (dosya: File) =>
+  new Promise<string>((coz, reddet) => {
+    const r = new FileReader();
+    r.onload = () => coz(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reddet(r.error);
+    r.readAsDataURL(dosya);
+  });
+
+const TUR_ACIKLAMA: Record<AktarimTuru, string> = {
+  ogretmen: 'okuldaki öğretmen/personel listesi',
+  ogrenci: 'öğrenci listesi (şube bilgisiyle)',
+  atama: 'ders dağılımı: hangi şubeye hangi dersi hangi öğretmen haftada kaç saat veriyor',
+  derslik: 'derslik listesi',
+};
+
+/** Belgeyi Claude'a okutup seçilen türde satırlar döndürür (içe aktarma ekranına verilir) */
+export async function belgedenAyikla(dosya: File, tur: AktarimTuru): Promise<Record<string, string>[]> {
+  const apiKey = apiAnahtariGetir();
+  if (!apiKey) throw new Error('API anahtarı girilmemiş');
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const alanlar = ALANLAR[tur];
+  const sema = {
+    type: 'object',
+    additionalProperties: false,
+    required: ['satirlar'],
+    properties: {
+      satirlar: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: alanlar.map((a) => a.anahtar),
+          properties: Object.fromEntries(alanlar.map((a) => [a.anahtar, { type: 'string', description: `${a.etiket}; yoksa boş metin` }])),
+        },
+      },
+    },
+  };
+  const ad = dosya.name.toLowerCase();
+  const icerik: Anthropic.Beta.BetaContentBlockParam[] = [];
+  if (ad.endsWith('.pdf')) {
+    icerik.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await dosyaBase64(dosya) } });
+  } else if (/\.(png|jpe?g|webp|gif)$/.test(ad)) {
+    const tip = ad.endsWith('.png') ? 'image/png' : ad.endsWith('.webp') ? 'image/webp' : ad.endsWith('.gif') ? 'image/gif' : 'image/jpeg';
+    icerik.push({ type: 'image', source: { type: 'base64', media_type: tip, data: await dosyaBase64(dosya) } });
+  } else {
+    const { belgeMetni } = await import('./belge');
+    icerik.push({ type: 'text', text: `BELGE İÇERİĞİ:\n${(await belgeMetni(dosya)).slice(0, 400000)}` });
+  }
+  icerik.push({ type: 'text', text: `Bu belge bir Türk okuluna ait ${TUR_ACIKLAMA[tur]}. Belgedeki TÜM kayıtları eksiksiz çıkar. Başlık, sayfa numarası, imza gibi satırları alma. Şube bilgisini "5-A" biçiminde yaz. Ad ve soyad ayrı sütunlardaysa ayrı alanlara, tek sütundaysa adSoyad alanına yaz.` });
+  const yanit = await client.beta.messages.create({
+    model: 'claude-opus-5-5',
+    max_tokens: 32000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: sema as unknown as Record<string, unknown> } },
+    messages: [{ role: 'user', content: icerik }],
+  });
+  if (yanit.stop_reason === 'refusal') throw new Error('Yapay zekâ bu belgeyi işleyemedi.');
+  if (yanit.stop_reason === 'max_tokens') throw new Error('Belge çok uzun; sayfalara bölerek deneyin.');
+  const blok = yanit.content.find((b) => b.type === 'text');
+  if (!blok || blok.type !== 'text') throw new Error('Boş yanıt');
+  return (JSON.parse(blok.text) as { satirlar: Record<string, string>[] }).satirlar;
+}

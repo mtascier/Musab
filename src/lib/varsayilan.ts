@@ -64,6 +64,9 @@ export const bosVeri = (): VeriSeti => ({
   nobetler: [],
   gorevlendirmeler: [],
   talimatlar: [],
+  yoklamalar: [],
+  mesajlar: [],
+  kayitlar: {},
 });
 
 export const yeniOgretmen = (okul: OkulBilgisi, p: Partial<Ogretmen> = {}): Ogretmen => {

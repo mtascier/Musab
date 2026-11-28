@@ -13,7 +13,12 @@ interface Durum {
   degistir: (v: VeriSeti) => void;
   geriAl: () => void;
   yinele: () => void;
+  /** Sunucudan gelen veriyi uygular (geçmişe eklemez, sunucuya geri göndermez) */
+  uzaktanUygula: (v: VeriSeti) => void;
 }
+
+/** Son değişiklik sunucudan mı geldi? (eşitleme döngüsünü önlemek için) */
+export const esitleme = { uzaktan: false };
 
 const kopya = <T,>(x: T): T => structuredClone(x);
 
@@ -32,6 +37,9 @@ export const veriDuzelt = (v: Partial<VeriSeti>): VeriSeti => {
     ogretmenler: (v.ogretmenler ?? []).map((t) => ({ ...t, kisit: kisitUyarla(t.kisit, D, H) })),
     nobetYerleri: v.nobetYerleri ?? b.nobetYerleri,
     talimatlar: v.talimatlar ?? [],
+    yoklamalar: v.yoklamalar ?? [],
+    mesajlar: v.mesajlar ?? [],
+    kayitlar: v.kayitlar ?? {},
     dersler: v.dersler?.length ? v.dersler : b.dersler,
   } as VeriSeti;
 };
@@ -57,6 +65,11 @@ export const useStore = create<Durum>()(
         const { gecmis, veri, ileri } = get();
         if (!gecmis.length) return;
         set({ veri: gecmis[gecmis.length - 1], gecmis: gecmis.slice(0, -1), ileri: [veri, ...ileri] });
+      },
+      uzaktanUygula: (v) => {
+        esitleme.uzaktan = true;
+        set({ veri: veriDuzelt(v) });
+        esitleme.uzaktan = false;
       },
       yinele: () => {
         const { gecmis, veri, ileri } = get();

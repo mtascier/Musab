@@ -1,0 +1,265 @@
+import { useEffect, useState } from 'react';
+import { KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { api, ApiHatasi, ROL_ADLARI, useOturum, type Kullanici, type Rol } from '../lib/sunucu';
+import { useStore } from '../lib/store';
+import { Alan, Modal } from '../components/ortak';
+import { ogretmenAdi, trSirala } from '../lib/util';
+
+type Sekme = 'kullanicilar' | 'oturumlar' | 'kayit' | 'ag' | 'sms' | 'yedek';
+
+const tarihSaat = (t: string | number | null) => (t ? new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+
+export default function Yonetim() {
+  const mod = useOturum((s) => s.mod);
+  const [sekme, setSekme] = useState<Sekme>('kullanicilar');
+  if (mod !== 'sunucu') {
+    return (
+      <div className="kart">
+        <h2>Yönetim paneli</h2>
+        <p>Kullanıcı hesapları ve ağ üzerinden çalışma <b>masaüstü programında</b> kullanılabilir. Bilgisayara kurulan program açıldığında okul ağındaki diğer bilgisayarlar da tarayıcıdan aynı sisteme kullanıcı adı ve şifreyle girebilir.</p>
+        <p className="soluk">Şu an uygulama tarayıcıda tek başına (sunucusuz) çalışıyor; veriler yalnızca bu tarayıcıda.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="kart">
+      <div className="sekmeler">
+        {([['kullanicilar', 'Kullanıcılar'], ['oturumlar', 'Açık oturumlar'], ['kayit', 'İşlem kaydı'], ['ag', 'Ağ bağlantısı'], ['sms', 'SMS ayarları'], ['yedek', 'Yedekler']] as [Sekme, string][]).map(([k, a]) => (
+          <button key={k} className={sekme === k ? 'aktif' : ''} onClick={() => setSekme(k)}>{a}</button>
+        ))}
+      </div>
+      {sekme === 'kullanicilar' && <Kullanicilar />}
+      {sekme === 'oturumlar' && <Oturumlar />}
+      {sekme === 'kayit' && <IslemKaydi />}
+      {sekme === 'ag' && <Ag />}
+      {sekme === 'sms' && <SmsAyar />}
+      {sekme === 'yedek' && <Yedekler />}
+    </div>
+  );
+}
+
+function Kullanicilar() {
+  const ben = useOturum((s) => s.kullanici);
+  const ogretmenler = useStore((s) => s.veri.ogretmenler);
+  const [liste, setListe] = useState<Kullanici[]>([]);
+  const [hata, setHata] = useState('');
+  const [yeni, setYeni] = useState<{ kullaniciAdi: string; adSoyad: string; rol: Rol; sifre: string; ogretmenId: string } | null>(null);
+  const [sifreKim, setSifreKim] = useState<Kullanici | null>(null);
+  const [yeniSifre, setYeniSifre] = useState('');
+
+  const yukle = () => api<{ kullanicilar: Kullanici[] }>('/api/yonetim/kullanicilar').then((d) => setListe(d.kullanicilar)).catch((e) => setHata(e.message));
+  useEffect(() => { yukle(); }, []);
+
+  const guncelle = async (id: string, govde: Record<string, unknown>) => {
+    setHata('');
+    try { await api(`/api/yonetim/kullanicilar/${id}`, { yontem: 'PUT', govde }); yukle(); } catch (e) { setHata((e as ApiHatasi).message); }
+  };
+
+  return (
+    <>
+      <div className="araclar">
+        <button className="btn birincil" onClick={() => setYeni({ kullaniciAdi: '', adSoyad: '', rol: 'idareci', sifre: '', ogretmenId: '' })}><Plus size={15} /> Kullanıcı ekle</button>
+        <span className="soluk">Müdür yardımcıları tüm işlemleri yapabilir; kullanıcı yönetimi yalnızca yöneticidedir. Öğretmenler sadece kendi programını görür ve yoklama alır.</span>
+      </div>
+      {hata && <div className="hata">{hata}</div>}
+      <table className="liste">
+        <thead><tr><th>Kullanıcı adı</th><th>Adı soyadı</th><th>Rol</th><th>Bağlı öğretmen</th><th>Son giriş</th><th>Durum</th><th></th></tr></thead>
+        <tbody>
+          {liste.map((k) => (
+            <tr key={k.id}>
+              <td><b>{k.kullaniciAdi}</b>{k.id === ben?.id && <span className="etiket" style={{ marginLeft: 6 }}>siz</span>}</td>
+              <td><input defaultValue={k.adSoyad} onBlur={(e) => e.target.value !== k.adSoyad && guncelle(k.id, { adSoyad: e.target.value })} /></td>
+              <td>
+                <select value={k.rol} onChange={(e) => guncelle(k.id, { rol: e.target.value })}>
+                  {Object.entries(ROL_ADLARI).map(([r, a]) => <option key={r} value={r}>{a}</option>)}
+                </select>
+              </td>
+              <td>
+                {k.rol === 'ogretmen' ? (
+                  <select value={k.ogretmenId ?? ''} onChange={(e) => guncelle(k.id, { ogretmenId: e.target.value || null })}>
+                    <option value="">— seçin —</option>
+                    {trSirala(ogretmenler, (t) => `${t.ad} ${t.soyad}`).map((t) => <option key={t.id} value={t.id}>{ogretmenAdi(t)}</option>)}
+                  </select>
+                ) : <span className="soluk">—</span>}
+              </td>
+              <td className="soluk">{tarihSaat(k.sonGiris)}</td>
+              <td>
+                <label className="onay"><input type="checkbox" checked={k.aktif} disabled={k.id === ben?.id} onChange={(e) => guncelle(k.id, { aktif: e.target.checked })} /> {k.aktif ? 'Etkin' : 'Kapalı'}</label>
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                <button className="btn kucuk" onClick={() => { setSifreKim(k); setYeniSifre(''); }}><KeyRound size={13} /> Şifre</button>{' '}
+                {k.id !== ben?.id && <button className="btn ikon tehlike" title="Sil" onClick={async () => { if (confirm(`${k.kullaniciAdi} silinsin mi?`)) { await api(`/api/yonetim/kullanicilar/${k.id}`, { yontem: 'DELETE' }).catch((e) => setHata(e.message)); yukle(); } }}><Trash2 size={14} /></button>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {yeni && (
+        <Modal baslik="Yeni kullanıcı" kapat={() => setYeni(null)} alt={<>
+          <button className="btn" onClick={() => setYeni(null)}>Vazgeç</button>
+          <button className="btn birincil" onClick={async () => {
+            setHata('');
+            try { await api('/api/yonetim/kullanicilar', { govde: { ...yeni, ogretmenId: yeni.ogretmenId || null } }); setYeni(null); yukle(); } catch (e) { setHata((e as ApiHatasi).message); }
+          }}>Kaydet</button>
+        </>}>
+          {hata && <div className="hata">{hata}</div>}
+          <div className="izgara">
+            <Alan etiket="Kullanıcı adı"><input value={yeni.kullaniciAdi} onChange={(e) => setYeni({ ...yeni, kullaniciAdi: e.target.value })} placeholder="ör. ayse.kaya" /></Alan>
+            <Alan etiket="Adı soyadı"><input value={yeni.adSoyad} onChange={(e) => setYeni({ ...yeni, adSoyad: e.target.value })} /></Alan>
+            <Alan etiket="Rol">
+              <select value={yeni.rol} onChange={(e) => setYeni({ ...yeni, rol: e.target.value as Rol })}>
+                {Object.entries(ROL_ADLARI).map(([r, a]) => <option key={r} value={r}>{a}</option>)}
+              </select>
+            </Alan>
+            {yeni.rol === 'ogretmen' && (
+              <Alan etiket="Hangi öğretmen?">
+                <select value={yeni.ogretmenId} onChange={(e) => {
+                  const t = ogretmenler.find((x) => x.id === e.target.value);
+                  setYeni({ ...yeni, ogretmenId: e.target.value, adSoyad: yeni.adSoyad || (t ? ogretmenAdi(t) : '') });
+                }}>
+                  <option value="">— seçin —</option>
+                  {trSirala(ogretmenler, (t) => `${t.ad} ${t.soyad}`).map((t) => <option key={t.id} value={t.id}>{ogretmenAdi(t)}</option>)}
+                </select>
+              </Alan>
+            )}
+            <Alan etiket="Şifre (en az 6 karakter)"><input type="text" value={yeni.sifre} onChange={(e) => setYeni({ ...yeni, sifre: e.target.value })} /></Alan>
+          </div>
+          <p className="soluk" style={{ fontSize: 13 }}>Şifreyi kişiye iletin; ilk girişten sonra sağ üstteki adından değiştirebilir.</p>
+        </Modal>
+      )}
+      {sifreKim && (
+        <Modal baslik={`${sifreKim.kullaniciAdi} — şifre sıfırla`} kapat={() => setSifreKim(null)} alt={<>
+          <button className="btn" onClick={() => setSifreKim(null)}>Vazgeç</button>
+          <button className="btn birincil" disabled={yeniSifre.length < 6} onClick={async () => { await guncelle(sifreKim.id, { sifre: yeniSifre }); setSifreKim(null); }}>Kaydet</button>
+        </>}>
+          <Alan etiket="Yeni şifre (en az 6 karakter)"><input value={yeniSifre} onChange={(e) => setYeniSifre(e.target.value)} autoFocus /></Alan>
+          <p className="soluk" style={{ fontSize: 13 }}>Kullanıcının diğer bilgisayarlardaki oturumları kapatılır.</p>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+interface OturumSatiri { id: string; kullanici: Kullanici | null; acilis: number; son: number; ip: string; tarayici: string; ben: boolean }
+
+function Oturumlar() {
+  const [liste, setListe] = useState<OturumSatiri[]>([]);
+  const yukle = () => api<{ oturumlar: OturumSatiri[] }>('/api/yonetim/oturumlar').then((d) => setListe(d.oturumlar));
+  useEffect(() => { yukle(); }, []);
+  const tarayici = (t: string) => (/Electron/.test(t) ? 'Masaüstü programı' : /Edg\//.test(t) ? 'Edge' : /Chrome/.test(t) ? 'Chrome' : /Firefox/.test(t) ? 'Firefox' : /Safari/.test(t) ? 'Safari' : 'Tarayıcı');
+  return (
+    <>
+      <div className="araclar"><button className="btn" onClick={yukle}><RefreshCw size={14} /> Yenile</button></div>
+      <table className="liste">
+        <thead><tr><th>Kullanıcı</th><th>Bilgisayar (IP)</th><th>Program</th><th>Giriş</th><th>Son işlem</th><th></th></tr></thead>
+        <tbody>
+          {liste.map((o) => (
+            <tr key={o.id}>
+              <td>{o.kullanici?.adSoyad || o.kullanici?.kullaniciAdi}{o.ben && <span className="etiket" style={{ marginLeft: 6 }}>bu oturum</span>}</td>
+              <td>{o.ip === '127.0.0.1' || o.ip === '::1' ? 'Bu bilgisayar' : o.ip}</td>
+              <td>{tarayici(o.tarayici)}</td>
+              <td className="soluk">{tarihSaat(o.acilis)}</td>
+              <td className="soluk">{tarihSaat(o.son)}</td>
+              <td>{!o.ben && <button className="btn kucuk tehlike" onClick={async () => { await api(`/api/yonetim/oturumlar/${o.id}`, { yontem: 'DELETE' }); yukle(); }}>Oturumu kapat</button>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function IslemKaydi() {
+  const [liste, setListe] = useState<{ zaman: string; kullanici: string; ad: string; islem: string; ayrinti: string }[]>([]);
+  useEffect(() => { api<{ kayit: typeof liste }>('/api/yonetim/kayit').then((d) => setListe(d.kayit)); }, []);
+  return (
+    <div className="tablo-kap">
+      <table className="liste">
+        <thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th></tr></thead>
+        <tbody>
+          {liste.map((k, i) => (
+            <tr key={i}><td className="soluk" style={{ whiteSpace: 'nowrap' }}>{tarihSaat(k.zaman)}</td><td>{k.ad || k.kullanici}</td><td>{k.islem}</td><td className="soluk">{k.ayrinti}</td></tr>
+          ))}
+          {!liste.length && <tr><td colSpan={4} className="soluk">Kayıt yok.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Ag() {
+  const adresler = useOturum((s) => s.adresler);
+  const [veriKlasoru, setVeriKlasoru] = useState('');
+  useEffect(() => { api<{ veriKlasoru: string }>('/api/yonetim/ayarlar').then((d) => setVeriKlasoru(d.veriKlasoru)); }, []);
+  return (
+    <>
+      <h3>Diğer bilgisayarlardan giriş</h3>
+      {adresler.length ? (
+        <>
+          <p>Okul ağına (aynı Wi-Fi veya kablolu ağ) bağlı başka bir bilgisayarda tarayıcıyı açıp adres çubuğuna şunu yazın:</p>
+          {adresler.map((a) => <div key={a.adres} className="adres-kutu">{a.adres} <span className="soluk">({a.ad})</span></div>)}
+          <ul>
+            <li>Bu bilgisayar (sunucu) açık ve program çalışıyor olmalıdır.</li>
+            <li>Windows ilk açılışta güvenlik duvarı izni sorarsa <b>"Özel ağlar"</b> için izin verin.</li>
+            <li>Her kullanıcı kendi kullanıcı adı ve şifresiyle girer; değişiklikler tüm bilgisayarlarda anında görünür.</li>
+            <li>Telefon veya tabletten de aynı adresle girilebilir (öğretmenlerin yoklama alması için uygundur).</li>
+          </ul>
+        </>
+      ) : <p>Bu bilgisayar bir ağa bağlı görünmüyor.</p>}
+      <h3>Verilerin yeri</h3>
+      <p className="soluk">Tüm veriler bu bilgisayarda şu klasörde tutulur ve her gün otomatik yedeklenir (son 60 gün): <code>{veriKlasoru}</code></p>
+    </>
+  );
+}
+
+function SmsAyar() {
+  const [s, setS] = useState({ saglayici: 'yok', kullanici: '', sifre: '', baslik: '', adres: '' });
+  const [mesaj, setMesaj] = useState('');
+  useEffect(() => { api<{ ayarlar: { sms: typeof s } }>('/api/yonetim/ayarlar').then((d) => setS({ ...s, ...d.ayarlar.sms })); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  return (
+    <>
+      <p>Veli ve öğretmenlere toplu SMS göndermek için bir SMS firmasıyla anlaşmanız gerekir. Şu an <b>Netgsm</b> desteklenir. SMS ayarı yoksa mesajlar WhatsApp üzerinden tek tek veya liste olarak gönderilebilir.</p>
+      <div className="izgara">
+        <Alan etiket="SMS firması">
+          <select value={s.saglayici} onChange={(e) => setS({ ...s, saglayici: e.target.value })}>
+            <option value="yok">Kullanmıyorum</option>
+            <option value="netgsm">Netgsm</option>
+          </select>
+        </Alan>
+        {s.saglayici === 'netgsm' && (
+          <>
+            <Alan etiket="Kullanıcı kodu (abone no)"><input value={s.kullanici} onChange={(e) => setS({ ...s, kullanici: e.target.value })} /></Alan>
+            <Alan etiket="API şifresi"><input type="password" value={s.sifre} onChange={(e) => setS({ ...s, sifre: e.target.value })} /></Alan>
+            <Alan etiket="Onaylı gönderici adı (başlık)"><input value={s.baslik} onChange={(e) => setS({ ...s, baslik: e.target.value })} placeholder="ör. ATATURKOO" /></Alan>
+            <Alan etiket="API adresi"><input value={s.adres} onChange={(e) => setS({ ...s, adres: e.target.value })} /></Alan>
+          </>
+        )}
+      </div>
+      {s.saglayici === 'netgsm' && <p className="soluk" style={{ fontSize: 13 }}>Netgsm panelinde "API işlemleri" bölümünden API erişimini açın; IP kısıtı kullanıyorsanız okulun internet IP adresini ekleyin. Şifre bu bilgisayarda saklanır, diğer kullanıcılara gösterilmez.</p>}
+      <button className="btn birincil" onClick={async () => { await api('/api/yonetim/ayarlar', { yontem: 'PUT', govde: { sms: s } }); setMesaj('Kaydedildi.'); setTimeout(() => setMesaj(''), 2000); }}>Kaydet</button> <span className="soluk">{mesaj}</span>
+    </>
+  );
+}
+
+function Yedekler() {
+  const [liste, setListe] = useState<string[]>([]);
+  useEffect(() => { api<{ yedekler: string[] }>('/api/yonetim/yedekler').then((d) => setListe(d.yedekler)); }, []);
+  return (
+    <>
+      <p>Sistem her gün kendiliğinden yedek alır. Bir yanlışlık olursa önceki bir günün verilerine dönebilirsiniz (dönmeden önce bugünün yedeği de alınır).</p>
+      <table className="liste" style={{ maxWidth: 520 }}>
+        <thead><tr><th>Yedek</th><th></th></tr></thead>
+        <tbody>
+          {liste.map((y) => (
+            <tr key={y}>
+              <td>{y.replace('veri-', '').replace('.json', '').split('-').reverse().join('.')}</td>
+              <td><button className="btn kucuk" onClick={async () => { if (confirm(`Tüm veriler ${y} tarihli yedeğe döndürülsün mü? Tüm bilgisayarlarda geçerli olur.`)) { await api(`/api/yonetim/yedekler/${y}`, { yontem: 'POST' }); alert('Yedek yüklendi.'); } }}>Bu yedeğe dön</button></td>
+            </tr>
+          ))}
+          {!liste.length && <tr><td colSpan={2} className="soluk">Henüz yedek yok.</td></tr>}
+        </tbody>
+      </table>
+    </>
+  );
+}

@@ -18,6 +18,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "lucide-react": "^1.83.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",

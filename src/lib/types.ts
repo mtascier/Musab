@@ -182,6 +182,38 @@ export interface Talimat {
   kesin: boolean; // false = "mümkünse"
 }
 
+/** Bir ders saatinde alınan yoklama */
+export interface Yoklama {
+  id: ID;
+  tarih: string; // YYYY-MM-DD
+  saat: number; // ders saati index'i
+  sinifId: ID;
+  atamaId: ID | null;
+  yoklar: ID[]; // gelmeyen öğrenciler
+  izinli: ID[]; // raporlu/izinli/görevli
+  gec: ID[]; // geç gelenler
+  alan?: string;
+  zaman?: string;
+  eokulaGirildi?: boolean;
+}
+
+export interface MesajKaydi {
+  id: ID;
+  zaman: string;
+  kanal: 'sms' | 'whatsapp' | 'liste';
+  konu: string;
+  metin: string;
+  alicilar: { ad: string; no: string }[];
+  durum: string;
+  gonderen?: string;
+}
+
+/** Ek modüllerdeki (ziyaretçi, izin, evrak…) genel kayıt */
+export interface Kayit {
+  id: ID;
+  [alan: string]: string | number | boolean | null;
+}
+
 export interface VeriSeti {
   surum: number;
   okul: OkulBilgisi;
@@ -196,4 +228,7 @@ export interface VeriSeti {
   nobetler: NobetAtama[];
   gorevlendirmeler: YerineGorevlendirme[];
   talimatlar: Talimat[];
+  yoklamalar: Yoklama[];
+  mesajlar: MesajKaydi[];
+  kayitlar: Record<string, Kayit[]>;
 }

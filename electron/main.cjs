@@ -1,15 +1,12 @@
 // Okul Ders Programı — masaüstü (Windows/macOS/Linux) uygulaması.
-// Arayüz, dist/ klasöründeki derlenmiş web uygulamasıdır; "app://" adresinden
-// sunulur ki veriler (localStorage) kalıcı olsun ve Web Worker çalışsın.
-const { app, BrowserWindow, protocol, net, Menu, shell, dialog } = require('electron');
+// Açılınca yerel ağ sunucusunu (sunucu.cjs) başlatır; pencere de bu sunucudan
+// açılır. Okul ağındaki diğer bilgisayarlar aynı adrese tarayıcıdan girer.
+const { app, BrowserWindow, Menu, shell, dialog, clipboard } = require('electron');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
-
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
-]);
+const { baslat } = require('./sunucu.cjs');
 
 const DIST = path.join(__dirname, '..', 'dist');
+let sunucuBilgi = null;
 
 function pencereAc() {
   const win = new BrowserWindow({
@@ -23,7 +20,7 @@ function pencereAc() {
     backgroundColor: '#f3f5f9',
     webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false },
   });
-  win.loadURL('app://okul/index.html');
+  win.loadURL(`http://127.0.0.1:${sunucuBilgi.port}/`);
 
   // Dış bağlantılar varsayılan tarayıcıda açılsın
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -55,6 +52,25 @@ const menu = Menu.buildFromTemplate([
     ],
   },
   {
+    label: 'Ağ',
+    submenu: [
+      {
+        label: 'Diğer bilgisayarlardan giriş adresi…',
+        click: (_m, w) => {
+          const liste = (sunucuBilgi?.adresler ?? []).map((a) => a.adres);
+          dialog.showMessageBox(w, {
+            type: 'info',
+            title: 'Ağ adresi',
+            message: liste.length ? 'Okul ağındaki diğer bilgisayarlarda tarayıcıya şu adresi yazın:' : 'Bu bilgisayar bir ağa bağlı görünmüyor.',
+            detail: liste.join('\n') + '\n\nWindows güvenlik duvarı sorarsa "Özel ağlar" için izin verin.',
+            buttons: liste.length ? ['Adresi kopyala', 'Kapat'] : ['Kapat'],
+          }).then((r) => { if (liste.length && r.response === 0) clipboard.writeText(liste[0]); });
+        },
+      },
+      { label: 'Veri klasörünü aç', click: () => shell.openPath(path.join(app.getPath('userData'), 'okul-verisi')) },
+    ],
+  },
+  {
     label: 'Yardım',
     submenu: [
       {
@@ -74,13 +90,17 @@ else {
     if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
   });
 
-  app.whenReady().then(() => {
-    protocol.handle('app', (req) => {
-      const { pathname } = new URL(req.url);
-      const dosya = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
-      if (!dosya.startsWith(DIST)) return new Response('Yasak', { status: 403 });
-      return net.fetch(pathToFileURL(dosya).toString());
-    });
+  app.whenReady().then(async () => {
+    const veriKlasoru = path.join(app.getPath('userData'), 'okul-verisi');
+    let hata = null;
+    for (let port = 4780; port < 4790 && !sunucuBilgi; port++) {
+      try { sunucuBilgi = await baslat({ port, veriKlasoru, statikKlasor: DIST }); } catch (e) { hata = e; }
+    }
+    if (!sunucuBilgi) {
+      dialog.showErrorBox('Başlatılamadı', 'Uygulama sunucusu başlatılamadı: ' + (hata?.message ?? ''));
+      app.quit();
+      return;
+    }
     Menu.setApplicationMenu(menu);
     pencereAc();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) pencereAc(); });
