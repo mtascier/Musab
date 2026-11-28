@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Eraser, Lock, LockOpen, Play, Printer, Trash
 import { useStore } from '../lib/store';
 import { ProgramIzgara, type GorunumTuru, type Surukle } from '../components/ProgramIzgara';
 import { YazdirBaslik } from '../components/ortak';
-import { Rehber } from '../components/Rehber';
 import { talimatKontrol } from '../lib/talimat';
 import { cakismalariBul, hucreHaritasi } from '../lib/analiz';
 import type { PlanlayiciSonuc } from '../lib/scheduler';
@@ -148,7 +147,6 @@ export default function Program() {
 
   return (
     <>
-      <Rehber sayfa="program" />
       <div className="kart yazdirma">
         <div className="araclar" style={{ marginBottom: 6 }}>
           <b>Otomatik Program:</b>

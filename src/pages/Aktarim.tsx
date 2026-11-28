@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ClipboardPaste, Download, FileSpreadsheet, FileUp, RotateCcw, Upload, Database } from 'lucide-react';
+import { Download, FileSpreadsheet, RotateCcw, Upload, Database } from 'lucide-react';
 import { useStore, veriDuzelt } from '../lib/store';
 import { Alan } from '../components/ortak';
 import { ALANLAR, dosyaOku, eslesmeTahmin, metinOku, sablonIndir, satirNesneleri, uygula, type AktarimRaporu, type AktarimTuru, type Eslesme, type Tablo } from '../lib/aktarim';
@@ -9,7 +9,7 @@ import { bosVeri } from '../lib/varsayilan';
 import { fetDosyasiYaz, fetIceAktar, fetZamanCizelgesiCsv, type FetRapor } from '../lib/fet';
 import { cakismalariBul } from '../lib/analiz';
 import { indir } from '../lib/util';
-import { Rehber } from '../components/Rehber';
+import { apiAnahtariGetir, belgedenAyikla, hataMetni } from '../lib/yapayZeka';
 
 const TURLER: Record<AktarimTuru, { ad: string; kaynak: string }> = {
   ogretmen: { ad: 'Öğretmen / Personel Listesi', kaynak: 'MEBBİS → Personel Modülü → personel listesi raporunu Excel olarak alın. ya da e-Okul → Kurum İşlemleri → Personel bilgileri ekranındaki tabloyu kopyalayın.' },
@@ -34,6 +34,28 @@ export default function Aktarim() {
   const yedekRef = useRef<HTMLInputElement>(null);
   const tablo = tablolar[sayfa];
   const fetRef = useRef<HTMLInputElement>(null);
+  const aiRef = useRef<HTMLInputElement>(null);
+  const [sonDosya, setSonDosya] = useState<File | null>(null);
+  const [aiBekle, setAiBekle] = useState(false);
+  const yapayZekaOku = async (f: File) => {
+    if (!apiAnahtariGetir()) { setHata('Yapay zekâ için önce API anahtarı girin ("Yazarak İşlem" ekranı → ayar düğmesi).'); return; }
+    setAiBekle(true);
+    setHata('');
+    try {
+      const satirlar = await belgedenAyikla(f, tur);
+      const alanlar = ALANLAR[tur];
+      const tablo: Tablo = { ad: `${f.name} (yapay zekâ)`, satirlar: [alanlar.map((a) => a.etiket), ...satirlar.map((r) => alanlar.map((a) => r[a.anahtar] ?? ''))] };
+      setTablolar([tablo]);
+      setSayfa(0);
+      setBaslik(0);
+      setEslesme(Object.fromEntries(alanlar.map((a, i) => [a.anahtar, i])));
+      setRapor(null);
+    } catch (e) {
+      setHata(hataMetni(e));
+    } finally {
+      setAiBekle(false);
+    }
+  };
   const [fetRapor, setFetRapor] = useState<FetRapor | null>(null);
   const [fetHata, setFetHata] = useState('');
   const fetSec = async (f: File) => {
@@ -99,71 +121,44 @@ export default function Aktarim() {
 
   return (
     <>
-      <Rehber sayfa="aktarim" />
       <div className="kart">
-        <h2>e-Okul ile otomatik aktarım (önerilen yol)</h2>
-        <p className="soluk" style={{ marginTop: 0 }}>e-Okul'un okullara sunduğu "Haftalık Ders Dağıtım Programı" dosyası kullanılır. Öğretmenler, şubeler, dersler, ders saatleri ve kim hangi sınıfa hangi dersi veriyor — hepsi tek dosyayla gelir. Program hazırlanınca yine tek dosyayla e-Okul'a geri gönderilir.</p>
-        <div className="izgara-2">
-          <div className="adim-kart">
-            <h3><span className="rozet-no">1</span>e-Okul'dan verileri al</h3>
-            <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
-              <li>e-Okul Yönetim Bilgi Sistemi'ne okul yöneticisi olarak girin.</li>
-              <li>Şu ekranların dolu olduğundan emin olun: <b>Ders başlangıç-bitiş saatleri</b> (IOK09001), <b>Şube oluşturma</b> (IOK03001), <b>Seçmeli dersler</b> (IOK09003), <b>Şube öğretmenleri</b> (IOK09004).</li>
-              <li><b>"Haftalık Ders Dağıtım Programı Verileri İndir"</b> (IOK09008) ekranında <b>İndir</b>'e basıp dosyayı kaydedin (adı genelde <code>mebeokuldangelendata</code> olur).</li>
-              <li>Kaydettiğiniz dosyayı aşağıdan seçin.</li>
-            </ol>
-            <input ref={fetRef} type="file" accept=".fet,.xml,application/xml,text/xml" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) fetSec(f); e.target.value = ''; }} />
-            <button className="btn birincil buyuk" onClick={() => fetRef.current?.click()}><Upload size={18} /> e-Okul dosyasını seç</button>
-            {fetHata && <div className="hata" style={{ marginTop: 10 }}>{fetHata}</div>}
-            {fetRapor && (
-              <div className="basari" style={{ marginTop: 10 }}>
-                ✓ e-Okul verileri alındı: {fetRapor.ogretmen} yeni öğretmen, {fetRapor.sinif} yeni şube, {fetRapor.ders} yeni ders, <b>{fetRapor.atama} ders ataması</b>{fetRapor.kisit ? `, ${fetRapor.kisit} öğretmen kısıtı` : ''}{fetRapor.kilitli ? `, ${fetRapor.kilitli} sabit ders` : ''}.
-                {fetRapor.uyarilar.length > 0 && <details><summary>{fetRapor.uyarilar.length} not</summary><ul style={{ margin: 0 }}>{fetRapor.uyarilar.map((u, i) => <li key={i}>{u}</li>)}</ul></details>}
-              </div>
-            )}
-          </div>
-          <div className="adim-kart">
-            <h3><span className="rozet-no">2</span>Programı e-Okul'a geri yükle</h3>
-            <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
-              <li>Programı oluşturup kontrol edin.</li>
-              <li>Aşağıdaki düğmeyle <b>e-Okul yükleme dosyasını</b> indirin (<code>mebeokuldangelendata_timetable.csv</code>).</li>
-              <li>e-Okul'daki ders programı yükleme ekranında <b>Gözat</b> ile dosyayı seçip <b>Yükle</b>'ye basın.</li>
-              <li>Birkaç şubenin programını e-Okul'da kontrol edin, sonra <b>"Yeni oluşturulmuş ders programını kabul ediyorum"</b> ile onaylayın.</li>
-            </ol>
-            <div className="uyari" style={{ fontSize: 14 }}>⚠ e-Okul'da onayladığınızda <b>eski program silinir</b> ve geri alınamaz. Önce kontrol edin.</div>
-            <div className="araclar">
-              <button className="btn basari-btn buyuk" onClick={eokulaGonder}><Download size={18} /> e-Okul yükleme dosyasını indir</button>
-              <button className="btn" onClick={() => indir(`${veri.okul.ad || 'okul'}.fet`, fetDosyasiYaz(veri), 'application/xml')} title="Ücretsiz FET programında açmak için">FET dosyası (.fet)</button>
-            </div>
-          </div>
-        </div>
-        <p className="soluk" style={{ fontSize: 13, marginBottom: 0 }}>Not: e-Okul'a şifrenizle otomatik giriş yapılmaz; bu, güvenlik ve MEB kullanım koşulları gereğidir. Ekran adları/kodları MEB tarafından değiştirilebilir — bulamazsanız okulunuzun e-Okul yetkilisine "ders dağıtım programı verileri indir" ekranını sorun.</p>
-      </div>
-
-      <div className="kart">
-        <h2>Diğer yollar: Excel raporu veya kopyala-yapıştır</h2>
-        <p className="soluk" style={{ marginTop: 0 }}>Öğrenci listeleri, MEBBİS personel listesi gibi raporlar için: e-Okul/MEBBİS'ten aldığınız <b>Excel</b> dosyasını yükleyin ya da sayfadaki tabloyu <b>seçip kopyalayarak</b> yapıştırın. Sütun başlıkları (Adı, Soyadı, T.C. Kimlik No, Branş, Sınıf/Şube…) otomatik tanınır.</p>
+        <h2>Belgeden veri al (PDF, Word, Excel)</h2>
+        <p className="soluk" style={{ marginTop: 0 }}>e-Okul ya da MEBBİS'ten aldığınız liste hangi biçimde olursa olsun yükleyin: <b>PDF, Word (.docx), Excel</b> veya sayfadan kopyaladığınız tablo. Sütunlar (Adı, Soyadı, Branş, Sınıf/Şube…) otomatik tanınır; kontrol edip onaylarsınız.</p>
         <div className="araclar">
+          <span>Ne yüklüyorsunuz?</span>
           {(Object.keys(TURLER) as AktarimTuru[]).map((k) => (
             <button key={k} className={`btn ${tur === k ? 'birincil' : ''}`} onClick={() => { setTur(k); if (tablolar.length) { const t = eslesmeTahmin(tablolar[sayfa], k); setBaslik(t.baslikSatiri); setEslesme(t.eslesme); } }}>{TURLER[k].ad}</button>
           ))}
         </div>
-        <p className="soluk"><b>Kaynak:</b> {TURLER[tur].kaynak}</p>
+        <p className="soluk"><b>Nereden alınır:</b> {TURLER[tur].kaynak}</p>
 
         <div className="izgara-2">
           <div>
-            <h3><FileUp size={15} /> 1) Excel / CSV dosyası yükle</h3>
-            <input ref={dosyaRef} type="file" accept=".xls,.xlsx,.csv,.ods,.txt,.html,.htm" style={{ display: 'none' }} onChange={async (e) => {
+            <h3>Dosya yükle</h3>
+            <input ref={dosyaRef} type="file" accept=".pdf,.docx,.doc,.xls,.xlsx,.csv,.ods,.txt,.html,.htm" style={{ display: 'none' }} onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              try { yukle(await dosyaOku(f)); } catch (err) { setHata('Dosya okunamadı: ' + (err as Error).message); }
+              setSonDosya(f);
+              setHata('');
+              try { yukle(await dosyaOku(f)); } catch (err) { setHata((err as Error).message); }
               e.target.value = '';
             }} />
-            <button className="btn birincil" onClick={() => dosyaRef.current?.click()}><Upload size={15} /> Dosya Seç</button>{' '}
-            <button className="btn" onClick={() => sablonIndir(tur)}><Download size={15} /> Boş şablon indir</button>
+            <button className="btn birincil" onClick={() => dosyaRef.current?.click()}><Upload size={15} /> Dosya seç (PDF, Word, Excel)</button>{' '}
+            <button className="btn" onClick={() => sablonIndir(tur)}><Download size={15} /> Boş Excel şablonu</button>
+            <div style={{ marginTop: 10 }}>
+              <input ref={aiRef} type="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.xlsx,.csv" style={{ display: 'none' }} onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) await yapayZekaOku(f);
+              }} />
+              <button className="btn" disabled={aiBekle} onClick={() => (sonDosya && hata ? yapayZekaOku(sonDosya) : aiRef.current?.click())} title="Taranmış (resim) PDF'ler, fotoğraflar ve düzensiz belgeler için">
+                {aiBekle ? 'Yapay zekâ okuyor…' : 'Yapay zekâ ile oku (taranmış belge / fotoğraf)'}
+              </button>
+              {!apiAnahtariGetir() && <div className="soluk" style={{ fontSize: 12.5 }}>Bunun için "Yazarak İşlem" ekranındaki ayardan API anahtarı girilmelidir.</div>}
+            </div>
           </div>
           <div>
-            <h3><ClipboardPaste size={15} /> 2) veya e-Okul tablosunu yapıştır</h3>
+            <h3>veya sayfadan kopyalayıp yapıştırın</h3>
             <textarea value={yapistir} onChange={(e) => setYapistir(e.target.value)} rows={4} style={{ width: '100%' }} placeholder="e-Okul sayfasındaki tabloyu fareyle seçip Ctrl+C ile kopyalayın, buraya Ctrl+V ile yapıştırın." />
             <button className="btn" disabled={!yapistir.trim()} onClick={() => yukle([metinOku(yapistir)])}>Yapıştırılanı Oku</button>
           </div>
@@ -213,6 +208,46 @@ export default function Aktarim() {
             </div>
           </div>
         )}
+      </div>
+
+      <div className="kart">
+        <h2>e-Okul ders dağıtım dosyası (FET)</h2>
+        <p className="soluk" style={{ marginTop: 0 }}>e-Okul'dan bu dosya indirilebiliyorsa en eksiksiz yol budur: öğretmenler, şubeler, dersler, ders saatleri ve ders dağılımı tek dosyayla gelir; hazırlanan program yine tek dosyayla e-Okul'a geri yüklenir. İndirme sorun çıkarırsa (bazı bilgisayarlarda tarayıcı ayarları/Java nedeniyle) yukarıdaki belge yolunu kullanın; geri yükleme dosyası yine buradan alınır.</p>
+        <div className="izgara-2">
+          <div className="adim-kart">
+            <h3><span className="rozet-no">1</span>e-Okul'dan verileri al</h3>
+            <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
+              <li>e-Okul Yönetim Bilgi Sistemi'ne okul yöneticisi olarak girin.</li>
+              <li>Şu ekranların dolu olduğundan emin olun: <b>Ders başlangıç-bitiş saatleri</b> (IOK09001), <b>Şube oluşturma</b> (IOK03001), <b>Seçmeli dersler</b> (IOK09003), <b>Şube öğretmenleri</b> (IOK09004).</li>
+              <li><b>"Haftalık Ders Dağıtım Programı Verileri İndir"</b> (IOK09008) ekranında <b>İndir</b>'e basıp dosyayı kaydedin (adı genelde <code>mebeokuldangelendata</code> olur).</li>
+              <li>Kaydettiğiniz dosyayı aşağıdan seçin.</li>
+            </ol>
+            <input ref={fetRef} type="file" accept=".fet,.xml,application/xml,text/xml" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) fetSec(f); e.target.value = ''; }} />
+            <button className="btn birincil buyuk" onClick={() => fetRef.current?.click()}><Upload size={18} /> e-Okul dosyasını seç</button>
+            {fetHata && <div className="hata" style={{ marginTop: 10 }}>{fetHata}</div>}
+            {fetRapor && (
+              <div className="basari" style={{ marginTop: 10 }}>
+                ✓ e-Okul verileri alındı: {fetRapor.ogretmen} yeni öğretmen, {fetRapor.sinif} yeni şube, {fetRapor.ders} yeni ders, <b>{fetRapor.atama} ders ataması</b>{fetRapor.kisit ? `, ${fetRapor.kisit} öğretmen kısıtı` : ''}{fetRapor.kilitli ? `, ${fetRapor.kilitli} sabit ders` : ''}.
+                {fetRapor.uyarilar.length > 0 && <details><summary>{fetRapor.uyarilar.length} not</summary><ul style={{ margin: 0 }}>{fetRapor.uyarilar.map((u, i) => <li key={i}>{u}</li>)}</ul></details>}
+              </div>
+            )}
+          </div>
+          <div className="adim-kart">
+            <h3><span className="rozet-no">2</span>Programı e-Okul'a geri yükle</h3>
+            <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
+              <li>Programı oluşturup kontrol edin.</li>
+              <li>Aşağıdaki düğmeyle <b>e-Okul yükleme dosyasını</b> indirin (<code>mebeokuldangelendata_timetable.csv</code>).</li>
+              <li>e-Okul'daki ders programı yükleme ekranında <b>Gözat</b> ile dosyayı seçip <b>Yükle</b>'ye basın.</li>
+              <li>Birkaç şubenin programını e-Okul'da kontrol edin, sonra <b>"Yeni oluşturulmuş ders programını kabul ediyorum"</b> ile onaylayın.</li>
+            </ol>
+            <div className="uyari" style={{ fontSize: 14 }}>⚠ e-Okul'da onayladığınızda <b>eski program silinir</b> ve geri alınamaz. Önce kontrol edin.</div>
+            <div className="araclar">
+              <button className="btn basari-btn buyuk" onClick={eokulaGonder}><Download size={18} /> e-Okul yükleme dosyasını indir</button>
+              <button className="btn" onClick={() => indir(`${veri.okul.ad || 'okul'}.fet`, fetDosyasiYaz(veri), 'application/xml')} title="Ücretsiz FET programında açmak için">FET dosyası (.fet)</button>
+            </div>
+          </div>
+        </div>
+        <p className="soluk" style={{ fontSize: 13, marginBottom: 0 }}>Not: e-Okul'a şifrenizle otomatik giriş yapılmaz; bu, güvenlik ve MEB kullanım koşulları gereğidir. Ekran adları/kodları MEB tarafından değiştirilebilir — bulamazsanız okulunuzun e-Okul yetkilisine "ders dağıtım programı verileri indir" ekranını sorun.</p>
       </div>
 
       <div className="izgara-2">

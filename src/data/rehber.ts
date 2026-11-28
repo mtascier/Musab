@@ -23,46 +23,21 @@ export interface RehberMetni {
 }
 
 export const REHBER: Record<string, RehberMetni> = {
-  talimatlar: {
-    baslik: 'Bilgisayara konuşur gibi yazın',
-    metin: 'Programla ilgili isteklerinizi normal cümlelerle yazın; uygulama anlayıp programı buna göre hazırlar. Mikrofon düğmesiyle sesli de söyleyebilirsiniz.',
-    adimlar: ['İsteğinizi kutuya yazın (örneklerden birine tıklayabilirsiniz).', '"Anla" düğmesine basın, uygulamanın ne anladığını okuyun.', 'Doğruysa "Ekle" deyin. Sonra "Programı Oluştur".'],
-    video: 'talimat',
-  },
-  program: {
-    baslik: 'Ders programı burada hazırlanır',
-    metin: '"Programı Oluştur" düğmesine basmanız yeterli. Çakışma (aynı öğretmenin iki sınıfta olması gibi) asla olmaz. Beğenmediğiniz bir dersi fareyle tutup başka saate sürükleyebilirsiniz.',
-    video: 'baslangic',
-  },
-  aktarim: {
-    baslik: 'e-Okul ile veri alışverişi',
-    metin: 'Öğretmen, şube, ders ve ders dağılımı bilgilerini e-Okul\'dan tek dosyayla alabilir, hazırlanan programı yine tek dosyayla e-Okul\'a geri yükleyebilirsiniz.',
-    video: 'eokul',
-  },
-  ogretmenler: {
-    baslik: 'Öğretmen listesi',
-    metin: 'Öğretmenler genellikle e-Okul\'dan otomatik gelir. Bir öğretmenin gelemeyeceği saatleri kırmızı takvim düğmesinden işaretleyebilir ya da "Talimat Ver" ekranına yazabilirsiniz.',
-  },
-  siniflar: {
-    baslik: 'Şubeler',
-    metin: 'Şubeler e-Okul\'dan otomatik gelir. Elle oluşturmak isterseniz "Toplu Şube Oluştur" ile tüm seviyeleri tek seferde ekleyebilir, MEB haftalık ders çizelgesini otomatik uygulayabilirsiniz.',
-  },
-  atamalar: {
-    baslik: 'Hangi öğretmen hangi sınıfa hangi dersi veriyor?',
-    metin: 'Bu bilgiler e-Okul\'daki "Şube Öğretmenleri" ekranından otomatik gelir. Turuncu çerçeveli satırların öğretmeni atanmamıştır. "Öğretmenleri otomatik öner" branşa göre doldurur.',
-  },
-  derslikler: {
-    baslik: 'Derslikler',
-    metin: 'Laboratuvar, spor salonu gibi ortak kullanılan yerleri ekleyin; uygulama iki sınıfı aynı anda aynı yere koymaz. Normal sınıflar için "Her şubeye derslik oluştur" yeterlidir.',
-  },
-  okul: {
-    baslik: 'Okulunuzun temel bilgileri',
-    metin: 'Okul adı, haftanın günleri, günlük ders sayısı ve zil saatleri. e-Okul dosyası yüklendiğinde bunlar otomatik dolar.',
-  },
-  dersler: { baslik: 'Ders listesi', metin: 'Genellikle değiştirmeniz gerekmez. Renkler programdaki görünümü belirler.' },
-  nobet: { baslik: 'Nöbet çizelgesi', metin: '"Otomatik Dağıt" ile nöbetler öğretmenlere eşit olarak, dersi olan günlerine dağıtılır. İsterseniz tek tek değiştirebilirsiniz.' },
-  gorevlendirme: { baslik: 'Gelmeyen öğretmenin yerine görevlendirme', metin: 'Tarihi ve gelmeyen öğretmeni seçin. O saatte boş olan öğretmenler en uygundan başlayarak listelenir.' },
-  raporlar: { baslik: 'Raporlar', metin: 'Ders yükü, ek ders, boş derslik/öğretmen ve tebliğ-tebellüğ listesi. Her rapor yazdırılabilir.' },
-  carsaf: { baslik: 'Okulun tamamı tek sayfada', metin: 'Tüm şubelerin veya öğretmenlerin programını tek tabloda görürsünüz. A4 yatay yazdırılır.' },
-  ogrenciler: { baslik: 'Öğrenci listesi', metin: 'e-Okul sınıf listesi Excel\'i yüklendiğinde öğrenciler burada görünür.' },
+  talimatlar: { baslik: '', metin: 'İsteğinizi cümle olarak yazın; uygulama ne yapacağını gösterir, onaylarsanız uygular. Ders taşıma, saat değiştirme, öğretmen ekleme, nöbet ve kurallar bu ekrandan yapılabilir.', video: 'talimat' },
+  program: { baslik: '', metin: 'Programı oluşturmak için "Programı Oluştur"a basın. Bir dersi başka saate taşımak için fareyle sürükleyin.', video: 'baslangic' },
+  aktarim: { baslik: '', metin: "Öğretmen, şube, ders, öğrenci ve ders dağılımı bilgileri e-Okul dosyasından ya da PDF, Word, Excel belgelerinden alınır.", video: 'eokul' },
+  ogretmenler: { baslik: '', metin: 'Öğretmenlerin ders veremeyeceği saatler takvim düğmesinden işaretlenir.' },
+  siniflar: { baslik: '', metin: 'Şubeler ve haftalık ders saatleri. "Toplu Şube Oluştur" ile MEB çizelgesi otomatik uygulanır.' },
+  atamalar: { baslik: '', metin: 'Hangi şubeye hangi dersi hangi öğretmenin, haftada kaç saat verdiği.' },
+  derslikler: { baslik: '', metin: 'Laboratuvar, spor salonu gibi ortak kullanılan yerler aynı anda tek şubeye verilir.' },
+  okul: { baslik: '', metin: 'Okul adı, günler, günlük ders sayısı ve zil saatleri.' },
+  dersler: { baslik: '', metin: 'Ders adları, kısaltmaları ve programdaki renkleri.' },
+  nobet: { baslik: '', metin: '"Otomatik Dağıt" nöbetleri öğretmenlere eşit dağıtır.' },
+  gorevlendirme: { baslik: '', metin: 'Gelmeyen öğretmenin dersleri için o saatte boş olan öğretmenler uygunluk sırasıyla listelenir.' },
+  raporlar: { baslik: '', metin: 'Ders yükü, ek ders, boş öğretmen/derslik ve tebliğ listesi.' },
+  carsaf: { baslik: '', metin: 'Tüm şubelerin veya öğretmenlerin programı tek tabloda; A4 yatay yazdırılır.' },
+  ogrenciler: { baslik: '', metin: 'Öğrenci listesi e-Okul sınıf listesinden (Excel, PDF veya kopyala-yapıştır) alınır.' },
+  yoklama: { baslik: '', metin: 'Ders saati veya gün boyu yoklama. Devamsızlıklar e-Okul giriş listesine ve veli mesajına dönüşür.' },
+  mesaj: { baslik: '', metin: 'Velilere ve öğretmenlere SMS, WhatsApp veya liste olarak toplu mesaj.' },
+  yonetim: { baslik: '', metin: 'Kullanıcılar, açık oturumlar, işlem kaydı, ağ bağlantısı ve yedekler.' },
 };

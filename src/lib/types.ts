@@ -33,6 +33,10 @@ export interface OkulBilgisi {
   /** e-Okul'dan (FET dosyası) gelen gün/saat adları — geri yüklerken aynen kullanılır */
   fetGunAdlari?: string[];
   fetSaatAdlari?: string[];
+  /** Yoklama kaydedilince gelmeyenlerin velilerine otomatik SMS */
+  otomatikDevamsizlikSms?: boolean;
+  /** Özürsüz devamsızlık uyarı sınırı (gün) */
+  devamsizlikSiniri?: number;
 }
 
 export type DerslikTuru =

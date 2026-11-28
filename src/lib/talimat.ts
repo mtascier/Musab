@@ -171,7 +171,7 @@ export function saatleriBul(metin: string, v: VeriSeti): number[] {
   return [...set].sort((a, b) => a - b);
 }
 
-const dersBul = (metin: string, v: VeriSeti) => {
+export const dersBul = (metin: string, v: VeriSeti) => {
   const n = normalize(metin);
   // en uzun eşleşmeyi tercih et ("Fen Bilimleri" > "Fen")
   const adaylar = v.dersler
@@ -189,7 +189,7 @@ const dersBul = (metin: string, v: VeriSeti) => {
   return null;
 };
 
-const sinifBul = (metin: string, v: VeriSeti) => {
+export const sinifBul = (metin: string, v: VeriSeti) => {
   const r = metin.toLocaleUpperCase('tr').match(/\b(\d{1,2})\s*[-/ ]?\s*([A-ZÇĞİÖŞÜ])\b(?!\.)/);
   if (!r) return null;
   return v.siniflar.find((s) => s.seviye === +r[1] && s.sube === r[2]) ?? null;

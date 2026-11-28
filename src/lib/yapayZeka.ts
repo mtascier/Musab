@@ -191,3 +191,92 @@ export async function belgedenAyikla(dosya: File, tur: AktarimTuru): Promise<Rec
   if (!blok || blok.type !== 'text') throw new Error('Boş yanıt');
   return (JSON.parse(blok.text) as { satirlar: Record<string, string>[] }).satirlar;
 }
+
+// ---------------------------------------------------------------------------
+// Serbest cümleyi işlemlere çevirme (yazıyla her şey)
+// ---------------------------------------------------------------------------
+import { islemDuzelt, type Islem } from './komut';
+
+const ISLEM_TURLERI = ['ders-tasi', 'ders-kaldir', 'zil', 'zil-cizelgesi', 'gunluk-ders-sayisi', 'ogle-arasi', 'ogretmen-ekle', 'ogretmen-sil', 'sube-ekle', 'ders-ata', 'ogretmen-degistir', 'nobet', 'okul-adi', 'program-olustur', ...TURLER];
+
+const ISLEM_SEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['islemler', 'anlasilmayan'],
+  properties: {
+    islemler: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['tur', 'metin', 'sinifId', 'dersId', 'ogretmenId', 'ogretmen2Id', 'ogretmenIds', 'gun', 'saat', 'gun2', 'saat2', 'gunler', 'saatler', 'sayi', 'sayi2', 'ad', 'soyad', 'brans', 'baslangic', 'bitis', 'kesin'],
+        properties: {
+          tur: { type: 'string', enum: ISLEM_TURLERI },
+          metin: { type: 'string' },
+          sinifId: { type: 'string' }, dersId: { type: 'string' }, ogretmenId: { type: 'string' }, ogretmen2Id: { type: 'string' },
+          ogretmenIds: { type: 'array', items: { type: 'string' } },
+          gun: { type: 'integer' }, saat: { type: 'integer' }, gun2: { type: 'integer' }, saat2: { type: 'integer' },
+          gunler: { type: 'array', items: { type: 'integer' } }, saatler: { type: 'array', items: { type: 'integer' } },
+          sayi: { type: 'integer' }, sayi2: { type: 'integer' },
+          ad: { type: 'string' }, soyad: { type: 'string' }, brans: { type: 'string' },
+          baslangic: { type: 'string' }, bitis: { type: 'string' },
+          kesin: { type: 'boolean' },
+        },
+      },
+    },
+    anlasilmayan: { type: 'string' },
+  },
+} as const;
+
+const ISLEM_SISTEM = `Sen bir Türk okulunun ders programı uygulamasında okul müdürünün yazdığı isteği uygulama işlemlerine çeviren asistansın.
+Yalnızca verilen listelerdeki id'leri kullan. Kullanılmayan alanlara boş metin, 0 veya boş dizi yaz. Gün ve saatler 0'dan başlar (0 = ilk gün / 1. ders).
+
+İşlemler:
+- ders-tasi: sinifId şubesinin (gun, saat) dersini (gun2, saat2)'ye taşır; hedefte ders varsa yer değiştirir.
+- ders-kaldir: sinifId (gun, saat) dersini programdan çıkarır.
+- zil: saat numaralı dersin baslangic/bitis saatini (SS:DD) ayarlar.
+- zil-cizelgesi: baslangic = ilk ders saati, sayi = ders süresi (dk), sayi2 = teneffüs (dk), saat = öğle arasından önceki son ders (0'dan), saat2 = öğle arası süresi (dk).
+- gunluk-ders-sayisi: sayi. ogle-arasi: sayi = kaçıncı dersten sonra.
+- ogretmen-ekle: ad, soyad, brans. ogretmen-sil: ogretmenId.
+- sube-ekle: sayi = sınıf seviyesi, ad = şube harfi.
+- ders-ata: sinifId + dersId; ogretmenId (dersi verecek), sayi = haftalık saat (değişmiyorsa 0).
+- ogretmen-degistir: ogretmenId (eski) yerine ogretmen2Id (yeni); sinifId boşsa tüm şubelerde.
+- nobet: ogretmenId, gun, ad = nöbet yeri.
+- okul-adi: ad. program-olustur: programı yeniden oluştur.
+- Kurallar (programa uygulanacak kalıcı istekler): ogretmen-bos (ogretmenIds, gunler, saatler), birlikte (ogretmenIds: beraber gidip gelenler), gun-sayisi (sayi), gunluk-maks (sayi), bosluk-yok, ders-saat-yasak (dersId/sinifId, gunler, saatler). kesin=false ise "mümkünse".
+Bir istekte birden fazla işlem olabilir; sırayla yaz. Emin olmadığın kısmı anlasilmayan alanında açıkla.`;
+
+export async function komutYapayZeka(metin: string, v: VeriSeti): Promise<{ islemler: Islem[]; uyari: string | null }> {
+  const apiKey = apiAnahtariGetir();
+  if (!apiKey) throw new Error('API anahtarı girilmemiş');
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const harita = (v.yerlesimler ?? []).map((y) => {
+    const a = v.atamalar.find((x) => x.id === y.atamaId);
+    return a ? `${a.sinifId}|${y.gun}|${y.saat}|${y.uzunluk}|${a.dersId}|${a.ogretmenId ?? ''}` : '';
+  }).filter(Boolean);
+  const katalog = {
+    gunler: v.okul.gunler.map((g, i) => ({ i, ad: g })),
+    dersSaatiSayisi: v.okul.gunlukDersSayisi,
+    zilSaatleri: v.okul.dersSaatleri.slice(0, v.okul.gunlukDersSayisi),
+    ogretmenler: v.ogretmenler.map((t) => ({ id: t.id, ad: `${t.ad} ${t.soyad}`, brans: t.brans })),
+    dersler: v.dersler.map((d) => ({ id: d.id, ad: d.ad })),
+    subeler: v.siniflar.map((s) => ({ id: s.id, ad: sinifAdi(s) })),
+    nobetYerleri: v.nobetYerleri.map((y) => y.ad),
+    program: { bicim: 'sinifId|gun|saat|uzunluk|dersId|ogretmenId', satirlar: harita },
+  };
+  const yanit = await client.beta.messages.create({
+    model: 'claude-opus-5-5',
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: ISLEM_SEMA as unknown as Record<string, unknown> } },
+    system: [{ type: 'text', text: ISLEM_SISTEM }],
+    messages: [{ role: 'user', content: `OKUL VERİSİ:\n${JSON.stringify(katalog)}\n\nİSTEK:\n${metin}` }],
+  });
+  if (yanit.stop_reason === 'refusal') throw new Error('Yapay zekâ bu isteği işleyemedi.');
+  const blok = yanit.content.find((b) => b.type === 'text');
+  if (!blok || blok.type !== 'text') throw new Error('Boş yanıt');
+  const d = JSON.parse(blok.text) as { islemler: Record<string, unknown>[]; anlasilmayan: string };
+  const islemler = d.islemler.map((x) => islemDuzelt(x, v)).filter((x): x is Islem => !!x);
+  return { islemler, uyari: d.anlasilmayan || (islemler.length < d.islemler.length ? 'Bazı işlemler eşleştirilemedi.' : null) };
+}

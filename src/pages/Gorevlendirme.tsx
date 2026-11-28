@@ -54,6 +54,16 @@ export default function Gorevlendirme() {
             </select>
           </Alan>
         </div>
+        {(() => {
+          const izinli = (veri.kayitlar.izin ?? []).filter((k) => String(k.baslangic) <= tarih && String(k.bitis) >= tarih);
+          return izinli.length > 0 && (
+            <div className="bilgi">
+              İzin defterine göre bu tarihte izinli: {izinli.map((k, i) => (
+                <span key={k.id}>{i > 0 && ', '}<a href="#" onClick={(e) => { e.preventDefault(); setGelmeyen(String(k.ogretmen)); }}>{ogretmenAdi(veri.ogretmenler.find((t) => t.id === k.ogretmen))}</a> <span className="soluk">({String(k.tur)})</span></span>
+              ))}
+            </div>
+          );
+        })()}
         {!okulGunu && <div className="uyari">Seçilen tarih ({tarihFormat(tarih)}) okul günü değil.</div>}
         {okulGunu && gelmeyen && !dersleri.length && <div className="bilgi">Bu öğretmenin {veri.okul.gunler[gun]} günü dersi yok.</div>}
         {dersleri.length > 0 && (
