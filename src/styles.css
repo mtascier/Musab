@@ -257,3 +257,5 @@ video.oynatici { width: 100%; border-radius: 10px; background: #000; }
   .segment button { padding: 9px 8px; font-size: 13.5px; }
   .yoklama-tablo th:first-child, .yoklama-tablo td:first-child { display: none; }
 }
+
+pre.gunluk { background: #0f172a; color: #d6deeb; padding: 10px; border-radius: 6px; max-height: 320px; overflow: auto; font-size: 12px; white-space: pre-wrap; }

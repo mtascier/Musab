@@ -5,7 +5,7 @@ import { useStore } from '../lib/store';
 import { Alan, Modal } from '../components/ortak';
 import { ogretmenAdi, trSirala } from '../lib/util';
 
-type Sekme = 'kullanicilar' | 'oturumlar' | 'kayit' | 'ag' | 'sms' | 'yedek';
+type Sekme = 'kullanicilar' | 'oturumlar' | 'kayit' | 'ag' | 'sms' | 'yedek' | 'guncelleme' | 'destek';
 
 const tarihSaat = (t: string | number | null) => (t ? new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
@@ -24,7 +24,7 @@ export default function Yonetim() {
   return (
     <div className="kart">
       <div className="sekmeler">
-        {([['kullanicilar', 'Kullanıcılar'], ['oturumlar', 'Açık oturumlar'], ['kayit', 'İşlem kaydı'], ['ag', 'Ağ bağlantısı'], ['sms', 'SMS ayarları'], ['yedek', 'Yedekler']] as [Sekme, string][]).map(([k, a]) => (
+        {([['kullanicilar', 'Kullanıcılar'], ['oturumlar', 'Açık oturumlar'], ['kayit', 'İşlem kaydı'], ['ag', 'Ağ bağlantısı'], ['sms', 'SMS ayarları'], ['yedek', 'Yedekler'], ['guncelleme', 'Güncelleme'], ['destek', 'Uzaktan destek']] as [Sekme, string][]).map(([k, a]) => (
           <button key={k} className={sekme === k ? 'aktif' : ''} onClick={() => setSekme(k)}>{a}</button>
         ))}
       </div>
@@ -34,6 +34,8 @@ export default function Yonetim() {
       {sekme === 'ag' && <Ag />}
       {sekme === 'sms' && <SmsAyar />}
       {sekme === 'yedek' && <Yedekler />}
+      {sekme === 'guncelleme' && <Guncelleme />}
+      {sekme === 'destek' && <Destek />}
     </div>
   );
 }
@@ -260,6 +262,120 @@ function Yedekler() {
           {!liste.length && <tr><td colSpan={2} className="soluk">Henüz yedek yok.</td></tr>}
         </tbody>
       </table>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Güncelleme (yalnızca masaüstü programının kendi penceresinde işlem yapılabilir)
+// ---------------------------------------------------------------------------
+interface GuncellemeDurumu { asama: string; mesaj: string; yeniSurum: string | null; notlar: string; yuzde: number; sonDenetim: string | null; surum?: string; ayar?: { otomatik: boolean; adres: string } }
+interface MasaustuKoprusu {
+  guncellemeDurumu: () => Promise<GuncellemeDurumu>;
+  guncellemeDenetle: () => Promise<GuncellemeDurumu>;
+  yenidenBaslatKur: () => Promise<void>;
+  guncellemeAyarla: (a: { otomatik?: boolean; adres?: string }) => Promise<{ otomatik: boolean; adres: string }>;
+  guncellemeDinle: (fn: (d: GuncellemeDurumu) => void) => () => void;
+  klasorAc: (ad: string) => Promise<void>;
+}
+export const masaustu = (): MasaustuKoprusu | undefined => (window as unknown as { masaustu?: MasaustuKoprusu }).masaustu;
+
+function Guncelleme() {
+  const m = masaustu();
+  const [d, setD] = useState<GuncellemeDurumu | null>(null);
+  const [adres, setAdres] = useState('');
+  const [sunucuSurumu, setSunucuSurumu] = useState('');
+  useEffect(() => {
+    api<{ uygulamaSurumu: string }>('/api/durum').then((x) => setSunucuSurumu(x.uygulamaSurumu ?? ''));
+    if (!m) return;
+    m.guncellemeDurumu().then((x) => { setD(x); setAdres(x.ayar?.adres ?? ''); });
+    return m.guncellemeDinle((x) => setD((o) => ({ ...o, ...x })));
+  }, [m]);
+  return (
+    <>
+      <p>Kurulu sürüm: <b>{d?.surum ?? sunucuSurumu ?? '?'}</b></p>
+      {!m ? (
+        <p className="soluk">Güncelleme, programın kurulu olduğu (sunucu) bilgisayarda yapılır. O bilgisayar güncellenince ağdaki tüm bilgisayarlar yeni sürümü kendiliğinden kullanır.</p>
+      ) : (
+        <>
+          <p>Program açılışta ve 6 saatte bir yeni sürümü denetler, varsa arka planda indirir. Kurulum program kapanırken ya da aşağıdaki düğmeyle yapılır; veriler korunur.</p>
+          <div className="araclar">
+            <button className="btn" onClick={() => m.guncellemeDenetle().then(setD)} disabled={d?.asama === 'denetleniyor' || d?.asama === 'indiriliyor'}>Şimdi denetle</button>
+            {d?.asama === 'hazir' && <button className="btn birincil" onClick={() => m.yenidenBaslatKur()}>Şimdi yeniden başlat ve kur</button>}
+            <span>{d?.mesaj}{d?.asama === 'indiriliyor' ? ` (%${d.yuzde})` : ''}</span>
+          </div>
+          {d?.notlar && <details><summary>Sürüm notları</summary><div style={{ whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: d.notlar }} /></details>}
+          <h3 style={{ marginTop: 16 }}>Güncelleme kaynağı</h3>
+          <label className="onay"><input type="checkbox" checked={d?.ayar?.otomatik !== false} onChange={async (e) => { const a = await m.guncellemeAyarla({ otomatik: e.target.checked }); setD((o) => (o ? { ...o, ayar: a } : o)); }} /> Otomatik denetle ve indir</label>
+          <div className="araclar" style={{ marginTop: 8 }}>
+            <input value={adres} onChange={(e) => setAdres(e.target.value)} placeholder="Boş bırakılırsa GitHub Sürümler sayfası kullanılır" style={{ minWidth: 380 }} />
+            <button className="btn" onClick={async () => { const a = await m.guncellemeAyarla({ adres: adres.trim() }); setD((o) => (o ? { ...o, ayar: a } : o)); }}>Kaydet</button>
+          </div>
+          <p className="soluk" style={{ fontSize: 13 }}>Kendi güncelleme sunucunuz varsa adresini girin (o adreste latest.yml ve kurulum dosyası bulunmalı). Değiştirmeniz gerekmiyorsa boş bırakın.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Uzaktan destek
+// ---------------------------------------------------------------------------
+interface Tani { uygulamaSurumu: string; sistem: Record<string, unknown>; veri: Record<string, unknown>; gunluk: string[]; calismaSuresiDk: number; ag: { adres: string }[]; kullaniciSayisi: number; acikOturum: number; sms: { saglayici: string; ayarli: boolean } }
+
+function Destek() {
+  const [tani, setTani] = useState<Tani | null>(null);
+  const [hesap, setHesap] = useState<{ kullaniciAdi: string; sifre: string; bitis: number } | null>(null);
+  const [saat, setSaat] = useState(24);
+  const [veriEkle, setVeriEkle] = useState(false);
+  const veri = useStore((s) => s.veri);
+  const yukle = () => api<Tani>('/api/yonetim/tani').then(setTani);
+  useEffect(() => { yukle(); }, []);
+  const paket = () => {
+    const icerik = { tani, ...(veriEkle ? { veri } : {}), olusturma: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(icerik, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `destek-paketi-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  return (
+    <>
+      <h3>1. Uzak masaüstü ile yardım</h3>
+      <p>En kolay yol: destek veren kişi ekranınızı görerek yardım eder. Bunun için bilgisayara ücretsiz bir uzak masaüstü programı (ör. <a href="https://anydesk.com/tr" target="_blank" rel="noreferrer">AnyDesk</a>) kurun, programın gösterdiği numarayı destek veren kişiye iletin ve bağlantı isteğini onaylayın. Bağlantıyı istediğiniz an kapatabilirsiniz.</p>
+
+      <h3>2. Süreli destek hesabı</h3>
+      <p>Destek veren kişinin okul ağına (ör. uzak masaüstü veya VPN ile) bağlanıp sisteme kendi hesabıyla girmesi için geçici bir yönetici hesabı açabilirsiniz. Süre dolunca hesap kendiliğinden kapanır; yaptığı her işlem İşlem kaydında görünür.</p>
+      <div className="araclar">
+        <span>Süre:</span>
+        <select value={saat} onChange={(e) => setSaat(+e.target.value)}><option value={2}>2 saat</option><option value={24}>1 gün</option><option value={72}>3 gün</option><option value={168}>1 hafta</option></select>
+        <button className="btn" onClick={async () => setHesap(await api('/api/yonetim/destek', { govde: { saat } }))}>Destek hesabı aç</button>
+        <button className="btn tehlike" onClick={async () => { await api('/api/yonetim/destek', { yontem: 'DELETE' }); setHesap(null); }}>Destek hesabını kapat</button>
+      </div>
+      {hesap && <div className="bilgi">Kullanıcı adı: <b>destek</b> · Şifre: <b style={{ fontFamily: 'Consolas, monospace' }}>{hesap.sifre}</b> · Geçerlilik: {new Date(hesap.bitis).toLocaleString('tr-TR')}<br /><span className="soluk">Bu bilgileri yalnızca güvendiğiniz destek kişisine iletin.</span></div>}
+
+      <h3>3. Destek paketi</h3>
+      <p>Sorunu anlatırken destek kişisine gönderebileceğiniz tanılama dosyası: program sürümü, sistem bilgisi, kayıt sayıları ve son sunucu günlükleri. Kişisel bilgi içermez.</p>
+      <div className="araclar">
+        <label className="onay"><input type="checkbox" checked={veriEkle} onChange={(e) => setVeriEkle(e.target.checked)} /> Okul verisini de ekle (öğrenci/öğretmen bilgileri içerir — yalnızca gerekirse)</label>
+        <button className="btn birincil" onClick={paket} disabled={!tani}>Destek paketini indir</button>
+        <button className="btn" onClick={yukle}>Yenile</button>
+      </div>
+      {tani && (
+        <table className="liste kucuk" style={{ maxWidth: 700, marginTop: 10 }}>
+          <tbody>
+            <tr><td>Program sürümü</td><td>{tani.uygulamaSurumu}</td></tr>
+            <tr><td>İşletim sistemi</td><td>{String(tani.sistem.os)} ({String(tani.sistem.arch)})</td></tr>
+            <tr><td>Bellek</td><td>{String(tani.sistem.bosBellekMB)} / {String(tani.sistem.bellekMB)} MB boş</td></tr>
+            <tr><td>Çalışma süresi</td><td>{tani.calismaSuresiDk} dk</td></tr>
+            <tr><td>Ağ adresi</td><td>{tani.ag.map((a) => a.adres).join(', ') || '—'}</td></tr>
+            <tr><td>Kayıtlar</td><td>{String(tani.veri.sube)} şube, {String(tani.veri.ogretmen)} öğretmen, {String(tani.veri.ogrenci)} öğrenci, {String(tani.veri.yoklama)} yoklama · veri {String(tani.veri.boyutKB)} KB</td></tr>
+            <tr><td>Kullanıcı / açık oturum</td><td>{tani.kullaniciSayisi} / {tani.acikOturum}</td></tr>
+            <tr><td>SMS</td><td>{tani.sms.saglayici === 'yok' ? 'Kullanılmıyor' : `${tani.sms.saglayici} (${tani.sms.ayarli ? 'ayarlı' : 'eksik'})`}</td></tr>
+          </tbody>
+        </table>
+      )}
+      {tani && tani.gunluk.length > 0 && <details style={{ marginTop: 8 }}><summary>Sunucu günlüğü (son {tani.gunluk.length} satır)</summary><pre className="gunluk">{tani.gunluk.join('\n')}</pre></details>}
     </>
   );
 }

@@ -4,6 +4,8 @@
 const { app, BrowserWindow, Menu, shell, dialog, clipboard } = require('electron');
 const path = require('node:path');
 const { baslat } = require('./sunucu.cjs');
+const guncelleme = require('./guncelleme.cjs');
+const { ipcMain } = require('electron');
 
 const DIST = path.join(__dirname, '..', 'dist');
 let sunucuBilgi = null;
@@ -18,7 +20,7 @@ function pencereAc() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f3f5f9',
-    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false },
+    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false, preload: path.join(__dirname, 'onyukleme.cjs') },
   });
   win.loadURL(`http://127.0.0.1:${sunucuBilgi.port}/`);
 
@@ -77,6 +79,7 @@ const menu = Menu.buildFromTemplate([
         label: 'Hakkında',
         click: (_m, w) => dialog.showMessageBox(w, { type: 'info', title: 'Okul Ders Programı', message: `Okul Ders Programı ${app.getVersion()}`, detail: 'Ders programı, e-Okul aktarımı, nöbet ve görevlendirme.\nVeriler yalnızca bu bilgisayarda saklanır.' }),
       },
+      { label: 'Güncellemeleri denetle', click: () => guncelleme.denetle() },
       { label: 'Geliştirici araçları', role: 'toggleDevTools', visible: !app.isPackaged },
     ],
   },
@@ -94,7 +97,7 @@ else {
     const veriKlasoru = path.join(app.getPath('userData'), 'okul-verisi');
     let hata = null;
     for (let port = 4780; port < 4790 && !sunucuBilgi; port++) {
-      try { sunucuBilgi = await baslat({ port, veriKlasoru, statikKlasor: DIST }); } catch (e) { hata = e; }
+      try { sunucuBilgi = await baslat({ port, veriKlasoru, statikKlasor: DIST, surum: app.getVersion() }); } catch (e) { hata = e; }
     }
     if (!sunucuBilgi) {
       dialog.showErrorBox('Başlatılamadı', 'Uygulama sunucusu başlatılamadı: ' + (hata?.message ?? ''));
@@ -102,6 +105,8 @@ else {
       return;
     }
     Menu.setApplicationMenu(menu);
+    guncelleme.baslat();
+    ipcMain.handle('klasor:ac', (_e, ad) => shell.openPath(ad === 'veri' ? veriKlasoru : app.getPath('logs')));
     pencereAc();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) pencereAc(); });
   });

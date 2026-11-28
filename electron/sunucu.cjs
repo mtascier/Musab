@@ -27,8 +27,18 @@ const MIME = {
   '.webm': 'video/webm', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2',
 };
 const ROLLER = ['yonetici', 'idareci', 'ogretmen'];
+const paketSurumu = () => { try { return require('../package.json').version; } catch { return '?'; } };
 
-function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunluk = console.log } = {}) {
+function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunluk: disGunluk = console.log, surum: uygulamaSurumu = paketSurumu() } = {}) {
+  // Son 500 günlük satırı bellekte tut (uzaktan destek için)
+  const gunlukSatirlari = [];
+  const baslangic = Date.now();
+  const gunluk = (...a) => {
+    const satir = `${new Date().toISOString()} ${a.map((x) => (x instanceof Error ? x.stack : typeof x === 'string' ? x : JSON.stringify(x))).join(' ')}`;
+    gunlukSatirlari.push(satir);
+    if (gunlukSatirlari.length > 500) gunlukSatirlari.shift();
+    disGunluk(...a);
+  };
   fs.mkdirSync(veriKlasoru, { recursive: true });
   fs.mkdirSync(path.join(veriKlasoru, 'yedekler'), { recursive: true });
   const dosya = (ad) => path.join(veriKlasoru, ad);
@@ -80,7 +90,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
     const b = Buffer.from(ozet, 'hex');
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   };
-  const disaAc = (k) => k && ({ id: k.id, kullaniciAdi: k.kullaniciAdi, adSoyad: k.adSoyad, rol: k.rol, ogretmenId: k.ogretmenId ?? null, aktif: k.aktif !== false, sonGiris: k.sonGiris ?? null });
+  const disaAc = (k) => k && ({ id: k.id, kullaniciAdi: k.kullaniciAdi, adSoyad: k.adSoyad, rol: k.rol, ogretmenId: k.ogretmenId ?? null, aktif: k.aktif !== false, sonGiris: k.sonGiris ?? null, bitis: k.bitis ?? null });
 
   // ---- yardımcılar ----
   const json = (res, kod, govde, ekBaslik = {}) => {
@@ -104,7 +114,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
     if (!o) return null;
     if (Date.now() > o.bitis) { oturumlar.delete(t); oturumlariKaydet(); return null; }
     const k = kullanicilar.find((x) => x.id === o.kullaniciId);
-    if (!k || k.aktif === false) return null;
+    if (!k || k.aktif === false || (k.bitis && Date.now() > k.bitis)) return null;
     o.bitis = Date.now() + OTURUM_SURESI;
     o.son = Date.now();
     return { token: t, oturum: o, kullanici: k };
@@ -180,7 +190,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
     const o = oturumBul(req);
 
     if (yol === '/api/durum' && yontem === 'GET') {
-      return json(res, 200, { sunucu: true, surum: SURUM, kurulum: kullanicilar.length === 0, adresler: agAdresleri(), girisli: !!o });
+      return json(res, 200, { sunucu: true, surum: SURUM, uygulamaSurumu, kurulum: kullanicilar.length === 0, adresler: agAdresleri(), girisli: !!o });
     }
 
     if (yol === '/api/kurulum' && yontem === 'POST') {
@@ -203,7 +213,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
       if (liste.length >= 10) return json(res, 429, { hata: 'Çok fazla hatalı deneme. 5 dakika sonra tekrar deneyin.' });
       const b = await govdeOku(req);
       const k = kullanicilar.find((x) => x.kullaniciAdi === String(b.kullaniciAdi ?? '').trim().toLowerCase());
-      if (!k || k.aktif === false || !sifreDogru(String(b.sifre ?? ''), k.sifre)) {
+      if (!k || k.aktif === false || (k.bitis && Date.now() > k.bitis) || !sifreDogru(String(b.sifre ?? ''), k.sifre)) {
         liste.push(simdi); denemeler.set(ip, liste);
         kayitEkle({ kullaniciAdi: String(b.kullaniciAdi ?? '') }, 'hatalı giriş', ip);
         return json(res, 401, { hata: 'Kullanıcı adı veya şifre hatalı' });
@@ -353,6 +363,37 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
         for (const t of oturumlar.keys()) if (t.startsWith(om[1]) && t !== o.token) oturumlar.delete(t);
         oturumlariKaydet();
         kayitEkle(ben, 'oturum kapattı');
+        return json(res, 200, { tamam: true });
+      }
+      if (alt === 'tani' && yontem === 'GET') {
+        const v = depo.veri ?? {};
+        const boyut = (ad) => { try { return fs.statSync(dosya(ad)).size; } catch { return 0; } };
+        return json(res, 200, {
+          uygulamaSurumu, sunucuSurumu: SURUM, zaman: new Date().toISOString(),
+          calismaSuresiDk: Math.round((Date.now() - baslangic) / 60000),
+          sistem: { platform: process.platform, arch: process.arch, os: `${os.type()} ${os.release()}`, node: process.versions.node, electron: process.versions.electron ?? null, bellekMB: Math.round(os.totalmem() / 1048576), bosBellekMB: Math.round(os.freemem() / 1048576), cpu: os.cpus()[0]?.model ?? '' },
+          ag: agAdresleri(), port,
+          veri: { surum: depo.surum, sonGuncelleyen: depo.guncelleyen, sonZaman: depo.zaman, boyutKB: Math.round(boyut('veri.json') / 1024), sube: v.siniflar?.length ?? 0, ogretmen: v.ogretmenler?.length ?? 0, ogrenci: v.ogrenciler?.length ?? 0, atama: v.atamalar?.length ?? 0, yerlesim: v.yerlesimler?.length ?? 0, yoklama: v.yoklamalar?.length ?? 0 },
+          kullaniciSayisi: kullanicilar.length, acikOturum: oturumlar.size, canliBaglanti: dinleyiciler.size,
+          sms: { saglayici: ayarlar.sms?.saglayici ?? 'yok', ayarli: !!(ayarlar.sms?.kullanici && ayarlar.sms?.sifre) },
+          gunluk: gunlukSatirlari.slice(-200),
+        });
+      }
+      if (alt === 'destek' && yontem === 'POST') {
+        const b = await govdeOku(req);
+        const saat = Math.min(Math.max(Number(b.saat) || 24, 1), 168);
+        const sifre = crypto.randomBytes(6).toString('base64url');
+        let k = kullanicilar.find((x) => x.kullaniciAdi === 'destek');
+        if (!k) { k = { id: crypto.randomUUID(), kullaniciAdi: 'destek', adSoyad: 'Teknik Destek', rol: 'yonetici' }; kullanicilar.push(k); }
+        Object.assign(k, { sifre: sifreOzet(sifre), aktif: true, bitis: Date.now() + saat * 3600000 });
+        yaz('kullanicilar.json', kullanicilar);
+        kayitEkle(ben, 'destek hesabı açtı', `${saat} saat`);
+        return json(res, 200, { kullaniciAdi: 'destek', sifre, bitis: k.bitis });
+      }
+      if (alt === 'destek' && yontem === 'DELETE') {
+        const k = kullanicilar.find((x) => x.kullaniciAdi === 'destek');
+        if (k) { k.aktif = false; k.bitis = Date.now(); for (const [t, s] of oturumlar) if (s.kullaniciId === k.id) oturumlar.delete(t); yaz('kullanicilar.json', kullanicilar); oturumlariKaydet(); }
+        kayitEkle(ben, 'destek hesabını kapattı');
         return json(res, 200, { tamam: true });
       }
       if (alt === 'kayit' && yontem === 'GET') {

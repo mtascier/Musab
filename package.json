@@ -13,10 +13,12 @@
     "masaustu": "vite build --base ./ && electron .",
     "paket:win": "vite build --base ./ && electron-builder --win --x64",
     "paket:mac": "vite build --base ./ && electron-builder --mac",
-    "paket:linux": "vite build --base ./ && electron-builder --linux"
+    "paket:linux": "vite build --base ./ && electron-builder --linux",
+    "sunucu": "vite build && node electron/sunucu.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^1.83.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438",
@@ -95,6 +97,13 @@
     "linux": {
       "target": "AppImage",
       "category": "Education"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mtascier",
+        "repo": "Musab"
+      }
+    ]
   }
 }

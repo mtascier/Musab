@@ -53,7 +53,10 @@ jobs:
           name: Okul Ders Programı ${{ steps.surum.outputs.surum }}
           make_latest: true
           overwrite_files: true
-          files: release/*.exe
+          files: |
+            release/*.exe
+            release/latest.yml
+            release/*.blockmap
           body: |
             **Okul Ders Programı – Windows**
             - `Okul-Ders-Programi-Kurulum-*.exe`: kurulum sihirbazı (masaüstü ve Başlat menüsü kısayolu oluşturur) — **önerilen**

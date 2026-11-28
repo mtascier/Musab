@@ -23,7 +23,7 @@ import Ogrenciler from './pages/Ogrenciler';
 import Talimatlar from './pages/Talimatlar';
 import Yardim from './pages/Yardim';
 import Giris from './pages/Giris';
-import Yonetim from './pages/Yonetim';
+import Yonetim, { masaustu } from './pages/Yonetim';
 import Yoklama from './pages/Yoklama';
 import Mesaj from './pages/Mesaj';
 import Defter from './pages/Defter';
@@ -82,6 +82,8 @@ function Kabuk({ baglanti, bildirim, sonGuncelleyen }: { baglanti: string; bildi
   const cakismaSayisi = useMemo(() => cakismalariBul(veri).filter((c) => ['ogretmen', 'sinif', 'derslik', 'kisit', 'devre'].includes(c.tur)).length, [veri]);
   const [kullaniciMenu, setKullaniciMenu] = useState(false);
   const [sifreAcik, setSifreAcik] = useState(false);
+  const [guncellemeHazir, setGuncellemeHazir] = useState<string | null>(null);
+  useEffect(() => masaustu()?.guncellemeDinle((d) => setGuncellemeHazir(d.asama === 'hazir' ? d.yeniSurum : null)), []);
 
   useEffect(() => { location.hash = sayfa; window.scrollTo(0, 0); }, [sayfa]);
   useEffect(() => {
@@ -176,6 +178,7 @@ function Kabuk({ baglanti, bildirim, sonGuncelleyen }: { baglanti: string; bildi
           <h1>{defter?.ad ?? BASLIK[sayfa] ?? ''}</h1>
           {defter ? <div className="sayfa-aciklama">{defter.aciklama}</div> : <Rehber key={sayfa} sayfa={sayfa} />}
         </div>
+        {guncellemeHazir && <div className="bilgi yazdirma">Yeni sürüm ({guncellemeHazir}) indirildi. Program kapanınca kurulacak. <a href="#" onClick={(e) => { e.preventDefault(); masaustu()?.yenidenBaslatKur(); }}>Şimdi yeniden başlat</a></div>}
         {bildirim && <div className="uyari yazdirma" onClick={() => useOturum.setState({ bildirim: null })} style={{ cursor: 'pointer' }}>{bildirim} <span className="soluk">(kapat)</span></div>}
         {icerik()}
       </main>
