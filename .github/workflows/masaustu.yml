@@ -44,6 +44,8 @@ jobs:
         shell: bash
         run: echo "surum=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Sürüm sayfasına ekle
+        # Sadece etiketlerde veya gönderim mesajında [sürüm] geçtiğinde yayınlanır
+        if: startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[sürüm]')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.surum.outputs.surum }}
