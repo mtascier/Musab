@@ -1,15 +1,23 @@
 name: Windows Programı (Kurulum Dosyası)
 
-# Windows kurulum dosyasını (.exe) GitHub'ın Windows makinesinde derler.
+# Windows kurulum dosyasını (.exe) GitHub'ın Windows makinesinde derler ve
+# Releases sayfasına "v<package.json sürümü>" olarak ekler.
+# - Uygulamada değişiklik gönderildiğinde otomatik çalışır.
 # - Elle: Actions → "Windows Programı" → "Run workflow"
-# - Otomatik: "v1.0.0" gibi bir etiket gönderildiğinde Releases sayfasına eklenir.
+# - "v1.2.3" gibi bir etiket gönderildiğinde de çalışır.
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: ['main', 'ccr-52fbf068-wu09dm']
+    paths: ['electron/**', 'src/**', 'public/**', 'package.json', '.github/workflows/masaustu.yml']
 
 permissions:
   contents: write
+
+concurrency:
+  group: windows-programi
+  cancel-in-progress: true
 
 jobs:
   windows:
@@ -31,14 +39,22 @@ jobs:
           path: |
             release/*.exe
           if-no-files-found: error
+      - name: Sürüm numarası
+        id: surum
+        shell: bash
+        run: echo "surum=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Sürüm sayfasına ekle
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.surum.outputs.surum }}
+          target_commitish: ${{ github.sha }}
+          name: Okul Ders Programı ${{ steps.surum.outputs.surum }}
+          make_latest: true
+          overwrite_files: true
           files: release/*.exe
           body: |
             **Okul Ders Programı – Windows**
-            - `Okul-Ders-Programi-Kurulum-*.exe`: kurulum sihirbazı (masaüstü ve başlat menüsü kısayolu oluşturur)
+            - `Okul-Ders-Programi-Kurulum-*.exe`: kurulum sihirbazı (masaüstü ve Başlat menüsü kısayolu oluşturur) — **önerilen**
             - `Okul-Ders-Programi-Tasinabilir-*.exe`: kurulum gerektirmez, çift tıklayıp çalıştırın (USB bellekte taşınabilir)
 
             Windows "kişisel bilgisayarınızı korudu" uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
