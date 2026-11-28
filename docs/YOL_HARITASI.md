@@ -62,3 +62,20 @@ Her oturum dönüşünde buradan devam edilir. [x] = bitti, [ ] = yapılacak, [~
 
 ## Durum (29.11.2026 gece)
 - A–G büyük ölçüde tamamlandı; H (sürüm) yapılıyor: videolar yeni arayüzle yeniden kaydedildi, README güncellendi, v1.1.0 yayını.
+
+---
+
+## İkinci tur istekler (29.11.2026, 00:35 — sabah 07:00'ye kadar çalışılacak)
+
+1. **Uzaktan güncelleme**: program sunucu üzerinden kendini güncelleyebilmeli.
+2. **Uzaktan destek**: geliştirici okula uzaktan yardım edebilmeli.
+3. **Mobil uygulama** (öğretmen/idare telefondan kullanabilsin).
+4. **Web sitesi** (ürün tanıtım sayfası, indirme bağlantıları).
+
+### Plan
+- [ ] I. Telefona uygun arayüz (açılır menü, dar ekran düzenleri, yoklama telefondan rahat)
+- [ ] J. Otomatik güncelleme: electron-updater; güncelleme adresi ayarlanabilir (varsayılan GitHub Sürümler); "Güncellemeleri denetle", indir, yeniden başlatıp kur; iş akışı latest.yml yükler
+- [ ] K. Uzaktan destek: Yönetim → Destek: sürüm/sistem bilgisi, sunucu günlüğü, süreli destek hesabı (ör. 24 saat), destek paketi (tanılama dosyası), uzak masaüstü (AnyDesk vb.) yönlendirmesi; güncelleme sunucusundan duyuru/sürüm notu
+- [ ] L. Android uygulaması (Capacitor): okul sunucu adresi girilir, uygulama içinde açılır; GitHub Actions APK derler ve sürüme ekler. iPhone: Safari → Ana ekrana ekle (PWA)
+- [ ] M. Web sitesi (site/): tanıtım, özellikler, ekran görüntüleri, videolar, indirme; GitHub Pages iş akışı (site + deneme uygulaması)
+- [ ] N. Testler, sürüm v1.2.0, README, özet
