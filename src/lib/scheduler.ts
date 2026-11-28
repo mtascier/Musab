@@ -308,7 +308,7 @@ export function programOlustur(veri: VeriSeti, ayar: PlanlayiciAyar, ilerleme?: 
         const ts0 = sinir(t, g);
         const ts1 = sinir(t, g, s, b.len)!;
         const fark = (x: [number, number] | null) => (x ? Math.abs(x[0] - os[0]) + Math.abs(x[1] - os[1]) : 0);
-        p += (fark(ts1) - fark(ts0)) * 3 * w;
+        p += (fark(ts1) - fark(ts0)) * 8 * w;
       }
     }
     const co = pencere(cDolu, b.c * S, g);
@@ -468,12 +468,14 @@ export function programOlustur(veri: VeriSeti, ayar: PlanlayiciAyar, ilerleme?: 
   // --- İyileştirme aşaması (yerel arama) ---
   ilerleme?.(0.72, 'Program iyileştiriliyor (boş saatler azaltılıyor)…');
   const hareketli = birimler.map((_, i) => i).filter((i) => pos[i] >= 0 && !birimler[i].kilitli);
+  const ortakBirimler = hareketli.filter((u) => birimler[u].ts.some((t) => ortaklar[t].length || bosluksuz[t] || gunSayisiMaks[t] < 99));
   const sinifBirimleri: number[][] = Array.from({ length: nC }, () => []);
   for (const u of hareketli) sinifBirimleri[birimler[u].c].push(u);
   let iyIter = 0;
   while (hareketli.length && Date.now() - t0 < ayar.sureMs) {
     iyIter++;
-    const u = hareketli[Math.floor(rnd() * hareketli.length)];
+    // talimatla bağlı öğretmenlerin derslerine daha sık bak
+    const u = ortakBirimler.length && rnd() < 0.35 ? ortakBirimler[Math.floor(rnd() * ortakBirimler.length)] : hareketli[Math.floor(rnd() * hareketli.length)];
     if (iyIter % 2 === 0) {
       // Hamle 1: birimi daha iyi bir boş yere taşı
       const eskiSlot = pos[u];
