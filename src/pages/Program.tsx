@@ -17,7 +17,8 @@ export default function Program() {
   const [secimId, setSecimId] = useState<string>('');
   const [surukle, setSurukle] = useState<Surukle | null>(null);
   const [secili, setSecili] = useState<number | null>(null);
-  const [sure, setSure] = useState(30);
+  const [sure, setSureH] = useState(() => { try { return +(localStorage.getItem('program-sure') ?? '') || 30; } catch { return 30; } });
+  const setSure = (n: number) => { setSureH(n); try { localStorage.setItem('program-sure', String(n)); } catch { /* */ } };
   const [calisiyor, setCalisiyor] = useState(false);
   const [ilerleme, setIlerleme] = useState({ oran: 0, mesaj: '' });
   const [sonuc, setSonuc] = useState<PlanlayiciSonuc | null>(null);
