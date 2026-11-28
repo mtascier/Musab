@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Undo2, Redo2, LogOut, KeyRound, ChevronDown } from 'lucide-react';
+import { Undo2, Redo2, LogOut, KeyRound, ChevronDown, Menu } from 'lucide-react';
 import { useStore } from './lib/store';
 import { cakismalariBul } from './lib/analiz';
 import { api, ApiHatasi, baslangicKontrol, cikisYap, ROL_ADLARI, useOturum } from './lib/sunucu';
@@ -75,7 +75,8 @@ function Kabuk({ baglanti, bildirim, sonGuncelleyen }: { baglanti: string; bildi
     const h = location.hash.slice(1) as Sayfa;
     return izinli.has(h) ? h : ilk;
   });
-  const setSayfa = (s: Sayfa) => setSayfaH(izinli.has(s) ? s : ilk);
+  const [menuAcik, setMenuAcik] = useState(false);
+  const setSayfa = (s: Sayfa) => { setSayfaH(izinli.has(s) ? s : ilk); setMenuAcik(false); };
   const veri = useStore((s) => s.veri);
   const { geriAl, yinele, gecmis, ileri } = useStore();
   const cakismaSayisi = useMemo(() => cakismalariBul(veri).filter((c) => ['ogretmen', 'sinif', 'derslik', 'kisit', 'devre'].includes(c.tur)).length, [veri]);
@@ -127,6 +128,7 @@ function Kabuk({ baglanti, bildirim, sonGuncelleyen }: { baglanti: string; bildi
     <div className="uygulama">
       <header className="ustbar yazdirma">
         <div className="ustbar-sol">
+          <button className="ustbar-btn ustbar-menu" aria-label="Menü" onClick={() => setMenuAcik(!menuAcik)}><Menu size={20} /></button>
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={26} height={26} />
           <span className="urun">Okul Ders Programı</span>
           <span className="okul-adi">{veri.okul.ad || 'Okul adı girilmedi'}</span>
@@ -155,7 +157,8 @@ function Kabuk({ baglanti, bildirim, sonGuncelleyen }: { baglanti: string; bildi
           )}
         </div>
       </header>
-      <nav className="yan yazdirma">
+      {menuAcik && <div className="menu-perde" onClick={() => setMenuAcik(false)} />}
+      <nav className={`yan yazdirma ${menuAcik ? 'acik' : ''}`}>
         {menu.map((g) => (
           <div key={g.ad || 'genel'} className="menu-grup">
             {g.ad && <div className="grup">{g.ad}</div>}
