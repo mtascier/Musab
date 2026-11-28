@@ -10,7 +10,7 @@ import type { Sayfa } from '../App';
 
 // Tarayıcının konuşma tanıma özelliği (Chrome/Edge)
 type Tanima = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void; onend: () => void; onerror: () => void };
-const TanimaSinifi = (window as unknown as { SpeechRecognition?: new () => Tanima; webkitSpeechRecognition?: new () => Tanima }).SpeechRecognition ??
+const TanimaSinifi = navigator.userAgent.includes('Electron') ? undefined : (window as unknown as { SpeechRecognition?: new () => Tanima; webkitSpeechRecognition?: new () => Tanima }).SpeechRecognition ??
   (window as unknown as { webkitSpeechRecognition?: new () => Tanima }).webkitSpeechRecognition;
 
 export default function Talimatlar({ git }: { git: (s: Sayfa) => void }) {

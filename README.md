@@ -28,6 +28,15 @@ Tarayıcıda çalışır, kurulum gerektirmez, internetsiz de çalışır. Veril
 > e-Okul'a şifreyle otomatik giriş yapılmaz (güvenlik ve MEB kullanım koşulları). Ekran adları/kodları MEB tarafından değiştirilebilir.
 > Bu bilgiler, MEB'in e-Okul–FET ders dağıtım kılavuzuna dayanır; okulunuzdaki güncel ekranlarla teyit ediniz.
 
+## Bilgisayara program olarak kurma (Windows)
+
+- **Kurulum sihirbazı:** GitHub'da *Actions → "Windows Programı" → Run workflow* çalıştırın; bitince sayfanın altındaki **Okul-Ders-Programi-Windows** dosyasını indirin. Ya da `v1.0.0` gibi bir etiket gönderin, kurulum dosyası **Releases** sayfasına eklenir.
+- **Taşınabilir sürüm:** `Okul-Ders-Programi-Tasinabilir-x.y.z.exe` kurulum istemez; çift tıklayıp çalıştırın.
+- Program imzasız olduğu için Windows "kişisel bilgisayarınızı korudu" diyebilir: **Ek bilgi → Yine de çalıştır**.
+- Masaüstü sürümünde de veriler yalnızca o bilgisayarda saklanır; başka bilgisayara geçerken "Yedek Al / Yedek Yükle" kullanın.
+
+Kendi bilgisayarınızda derlemek için: `npm run paket:win` (Windows'ta), `npm run paket:mac`, `npm run paket:linux`. Denemek için: `npm run masaustu`.
+
 ## Çalıştırma
 
 ```bash

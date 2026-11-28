@@ -9,7 +9,11 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "masaustu": "vite build --base ./ && electron .",
+    "paket:win": "vite build --base ./ && electron-builder --win --x64",
+    "paket:mac": "vite build --base ./ && electron-builder --mac",
+    "paket:linux": "vite build --base ./ && electron-builder --linux"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -23,10 +27,72 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "main": "electron/main.cjs",
+  "author": "Okul Ders Programı",
+  "build": {
+    "appId": "tr.okul.dersprogrami",
+    "productName": "Okul Ders Programı",
+    "copyright": "Okul Ders Programı",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Okul-Ders-Programi-${version}-Windows.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Okul Ders Programı",
+      "language": "1055",
+      "installerLanguages": [
+        "tr_TR"
+      ],
+      "artifactName": "Okul-Ders-Programi-Kurulum-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Okul-Ders-Programi-Tasinabilir-${version}.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.education"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Education"
+    }
   }
 }
