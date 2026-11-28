@@ -9,10 +9,11 @@ export interface Video {
 }
 
 export const VIDEOLAR: Video[] = [
-  { id: 'baslangic', baslik: '1. İlk program: 2 dakikada başlangıç', aciklama: 'Örnek okulla programın nasıl oluşturulduğunu görün.', dosya: 'baslangic.webm', sure: '≈1 dk' },
-  { id: 'eokul', baslik: '2. e-Okul\'dan verileri almak ve geri yüklemek', aciklama: 'e-Okul dosyasını yükleme, programı e-Okul\'a geri gönderme.', dosya: 'eokul.webm', sure: '≈1 dk' },
-  { id: 'talimat', baslik: '3. Yazarak talimat vermek', aciklama: '"Ahmet Bey pazartesi gelmesin" gibi cümlelerle kural koymak.', dosya: 'talimat.webm', sure: '≈1 dk' },
-  { id: 'duzenleme', baslik: '4. Programı elle düzeltmek ve yazdırmak', aciklama: 'Sürükle-bırak, kilitleme, yazdırma ve PDF.', dosya: 'duzenleme.webm', sure: '≈1 dk' },
+  { id: 'baslangic', baslik: '1. İlk kurulum ve ilk program', aciklama: 'Yönetici hesabını açma, okulu yükleme ve programı oluşturma.', dosya: 'baslangic.webm', sure: '≈1 dk' },
+  { id: 'eokul', baslik: '2. PDF / Word / Excel belgesinden veri alma', aciklama: "e-Okul veya MEBBİS'ten alınan listeyi yükleyip içe aktarma.", dosya: 'eokul.webm', sure: '≈1 dk' },
+  { id: 'talimat', baslik: '3. Yazarak işlem yapma', aciklama: 'Ders taşıma, zil saatleri ve kuralları cümleyle yazma.', dosya: 'talimat.webm', sure: '≈1 dk' },
+  { id: 'yoklama', baslik: '4. Yoklama ve veliye mesaj', aciklama: 'Yoklama alma, günlük özet ve velilere mesaj.', dosya: 'yoklama.webm', sure: '≈1 dk' },
+  { id: 'ag', baslik: '5. Kullanıcı ekleme ve diğer bilgisayarlardan giriş', aciklama: 'Müdür yardımcısı/öğretmen hesabı açma, ağ adresi.', dosya: 'ag.webm', sure: '≈1 dk' },
 ];
 
 export interface RehberMetni {
@@ -37,7 +38,7 @@ export const REHBER: Record<string, RehberMetni> = {
   raporlar: { baslik: '', metin: 'Ders yükü, ek ders, boş öğretmen/derslik ve tebliğ listesi.' },
   carsaf: { baslik: '', metin: 'Tüm şubelerin veya öğretmenlerin programı tek tabloda; A4 yatay yazdırılır.' },
   ogrenciler: { baslik: '', metin: 'Öğrenci listesi e-Okul sınıf listesinden (Excel, PDF veya kopyala-yapıştır) alınır.' },
-  yoklama: { baslik: '', metin: 'Ders saati veya gün boyu yoklama. Devamsızlıklar e-Okul giriş listesine ve veli mesajına dönüşür.' },
+  yoklama: { baslik: '', metin: 'Ders saati veya gün boyu yoklama. Devamsızlıklar e-Okul giriş listesine ve veli mesajına dönüşür.', video: 'yoklama' },
   mesaj: { baslik: '', metin: 'Velilere ve öğretmenlere SMS, WhatsApp veya liste olarak toplu mesaj.' },
-  yonetim: { baslik: '', metin: 'Kullanıcılar, açık oturumlar, işlem kaydı, ağ bağlantısı ve yedekler.' },
+  yonetim: { baslik: '', metin: 'Kullanıcılar, açık oturumlar, işlem kaydı, ağ bağlantısı ve yedekler.', video: 'ag' },
 };

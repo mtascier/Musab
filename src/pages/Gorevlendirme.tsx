@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Printer, Trash2, UserCheck } from 'lucide-react';
+import { Printer, Send, Trash2, UserCheck } from 'lucide-react';
+import { mesajKaydi, smsGonder, telefonDuzelt, waLink } from '../lib/mesaj';
+import { useOturum } from '../lib/sunucu';
 import { useStore } from '../lib/store';
 import { Alan, YazdirBaslik } from '../components/ortak';
 import { hucreHaritasi, ogretmenYukleri } from '../lib/analiz';
@@ -24,6 +26,29 @@ export default function Gorevlendirme() {
   const dersleri = okulGunu && gelmeyen
     ? Array.from({ length: veri.okul.gunlukDersSayisi }, (_, s) => ({ s, h: harita.ogretmen.get(`${gelmeyen}|${gun}|${s}`)?.[0] })).filter((x) => x.h)
     : [];
+
+  const mod = useOturum((x) => x.mod);
+  /** Görevlendirilen öğretmenlere mesaj (SMS varsa SMS, yoksa WhatsApp bağlantıları) */
+  const bildir = async () => {
+    const kisiler = new Map<string, string[]>();
+    for (const g of gunlukKayit) {
+      if (!g.gorevliOgretmenId) continue;
+      kisiler.set(g.gorevliOgretmenId, [...(kisiler.get(g.gorevliOgretmenId) ?? []), `${g.saat + 1}. ders ${sinifAdi(idx.siniflar.get(g.sinifId))}`]);
+    }
+    const mesajlar = [...kisiler].map(([id, dersler]) => {
+      const t = idx.ogretmenler.get(id);
+      return { ad: ogretmenAdi(t), no: telefonDuzelt(t?.telefon ?? ''), msg: `Sayın ${ogretmenAdi(t)}, ${tarihFormat(tarih)} günü yerine görevlendirme dersleriniz: ${dersler.join(', ')}. ${veri.okul.ad}` };
+    });
+    const telefonlu = mesajlar.filter((m) => m.no);
+    if (!telefonlu.length) return alert('Görevlendirilen öğretmenlerin telefon numarası kayıtlı değil (Öğretmenler ekranı → takvim düğmesi).');
+    if (mod === 'sunucu' && confirm(`${telefonlu.length} öğretmene SMS gönderilsin mi? (İptal: WhatsApp bağlantıları açılır)`)) {
+      const r = await smsGonder(telefonlu.map((m) => ({ no: m.no, msg: m.msg })));
+      guncelle((v) => { v.mesajlar.push(mesajKaydi('Yerine görevlendirme', telefonlu[0].msg, 'sms', telefonlu.map((m) => ({ ad: m.ad, no: m.no, degerler: {} })), r.basarili ? 'Gönderildi' : `Hata: ${r.hata ?? ''}`)); });
+      alert(r.basarili ? 'SMS gönderildi.' : `SMS gönderilemedi: ${r.hata ?? ''}`);
+    } else {
+      for (const m of telefonlu) window.open(waLink(m.no, m.msg), '_blank');
+    }
+  };
 
   /** O saatte boş olan, o gün okulda olan öğretmenler; aynı branş ve o şubeye giren öncelikli */
   const oneriler = (s: number, sinifId: string, dersId: string) => {
@@ -103,6 +128,7 @@ export default function Gorevlendirme() {
         <div className="araclar yazdirma">
           <h3 style={{ margin: 0 }}>{tarihFormat(tarih)} Görevlendirmeleri</h3>
           <span style={{ flex: 1 }} />
+          <button className="btn" disabled={!gunlukKayit.some((g) => g.gorevliOgretmenId)} onClick={bildir}><Send size={15} /> Görevlilere bildir</button>
           <button className="btn" onClick={() => window.print()}><Printer size={15} /> Görevlendirme Çizelgesi Yazdır</button>
         </div>
         <YazdirBaslik ust={`${veri.okul.ad}`} alt={`${tarihFormat(tarih)} ${okulGunu ? veri.okul.gunler[gun] : ''} — Yerine Ders Görevlendirme Çizelgesi`} />

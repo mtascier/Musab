@@ -18,44 +18,47 @@ Her oturum dönüşünde buradan devam edilir. [x] = bitti, [ ] = yapılacak, [~
 ## Plan
 
 ### A. Araştırma
-- [ ] e-Okul yönetim modülleri, devamsızlık girişi, veli bilgilendirme/SMS, dışa/içe aktarma imkânları
-- [ ] Türkiye SMS sağlayıcı API'leri (Netgsm, İleti Merkezi vb.), WhatsApp seçenekleri
-- [ ] Bulguları docs/ARASTIRMA.md'ye yaz
+- [x] e-Okul yönetim modülleri, devamsızlık girişi, veli bilgilendirme/SMS, dışa/içe aktarma imkânları
+- [x] Türkiye SMS sağlayıcı API'leri (Netgsm), WhatsApp seçenekleri
+- [x] Bulguları docs/ARASTIRMA.md'ye yaz
 
 ### B. Dosyadan veri alma (PDF / Word / Excel)
-- [ ] PDF metin + tablo çıkarma (pdfjs-dist), Word (.docx, mammoth)
-- [ ] Çıkan tabloyu mevcut sütun eşleştirme ekranına bağla
-- [ ] Tablosuz metinden (ör. e-Okul çıktısı PDF) satır tanıma: öğretmen listesi, şube listesi, ders dağılımı
-- [ ] İsteğe bağlı: Claude ile belgeyi okuma (PDF doğrudan gönderilir)
+- [x] PDF metin + tablo çıkarma (pdfjs-dist), Word (.docx, mammoth)
+- [x] Çıkan tabloyu mevcut sütun eşleştirme ekranına bağla
+- [x] Tablosuz metinden (ör. e-Okul çıktısı PDF) satır tanıma: öğretmen listesi, şube listesi, ders dağılımı
+- [x] İsteğe bağlı: Claude ile belgeyi okuma (PDF doğrudan gönderilir)
 
 ### C. Yazıyla her şey (komut sistemi)
-- [ ] Komut motoru: ders taşı/değiştir, saat ekle/sil, zil saatleri, öğretmen/şube/ders ekle-sil, atama yap, nöbet, kural…
-- [ ] Yerel Türkçe ayrıştırıcı (yaygın komutlar) + Claude araç kullanımı (her şey)
-- [ ] Her komutun önizlemesi ve geri alma
+- [x] Komut motoru: ders taşı/değiştir, saat ekle/sil, zil saatleri, öğretmen/şube/ders ekle-sil, atama yap, nöbet, kural…
+- [x] Yerel Türkçe ayrıştırıcı (yaygın komutlar) + Claude araç kullanımı (her şey)
+- [x] Her komutun önizlemesi ve geri alma
 
 ### D. Arayüz sadeleştirme
-- [ ] Emoji, gradyan, "çip" kalabalığını kaldır; düz, kurumsal tasarım
-- [ ] Menü: az ve net başlıklar; sayfa düzeni tutarlı
-- [ ] Açıklama kutuları kısa ve sakin
+- [x] Emoji, gradyan, "çip" kalabalığını kaldır; düz, kurumsal tasarım
+- [x] Menü: az ve net başlıklar; sayfa düzeni tutarlı
+- [x] Açıklama kutuları kısa ve sakin
 
 ### E. Ağ (çok bilgisayar) + kullanıcılar
-- [ ] Masaüstü uygulaması içinde yerel sunucu (okul ağında http://IP:port)
-- [ ] Veri sunucuda (dosya), tüm bilgisayarlarda aynı veri, anlık eşitleme
-- [ ] Giriş ekranı, kullanıcı/şifre (güvenli özet), roller (yönetici, müdür yrd., öğretmen)
-- [ ] Yönetici paneli: kullanıcı ekle/sil/şifre sıfırla, oturumlar, işlem kaydı
+- [x] Masaüstü uygulaması içinde yerel sunucu (okul ağında http://IP:port)
+- [x] Veri sunucuda (dosya), tüm bilgisayarlarda aynı veri, anlık eşitleme
+- [x] Giriş ekranı, kullanıcı/şifre (güvenli özet), roller (yönetici, müdür yrd., öğretmen)
+- [x] Yönetici paneli: kullanıcı ekle/sil/şifre sıfırla, oturumlar, işlem kaydı
 
 ### F. Mesaj + yoklama
-- [ ] Yoklama ekranı (ders/gün bazında), öğretmen girişi
-- [ ] e-Okul'a aktarım için çıktı (araştırmaya göre)
-- [ ] Mesaj: şablonlar, toplu gönderim, SMS sağlayıcı ayarı; sağlayıcı yoksa WhatsApp/yazdırma
-- [ ] Otomatik mesajlar: devamsızlık bildirimi, görevlendirme bildirimi, nöbet hatırlatma
+- [x] Yoklama ekranı (ders/gün bazında), öğretmen girişi
+- [x] e-Okul'a aktarım için çıktı (araştırmaya göre)
+- [x] Mesaj: şablonlar, toplu gönderim, SMS sağlayıcı ayarı; sağlayıcı yoksa WhatsApp/yazdırma
+- [~] Otomatik mesajlar: devamsızlık bildirimi (tamam); görevlendirme/nöbet hatırlatma şablonları var, zamanlanmış gönderim yok
 
 ### G. Okula özel ek modüller
-- [ ] Ajanda / görev takibi, duyurular
-- [ ] Ziyaretçi kaydı, veli görüşme kaydı
-- [ ] Öğretmen izin takibi
-- [ ] Toplantı tutanakları, resmî yazı/evrak kayıt defteri
-- [ ] Sınav takvimi, nöbet, demirbaş (değerlendir)
+- [x] Ajanda / görev takibi, duyurular
+- [x] Ziyaretçi kaydı, veli görüşme kaydı
+- [x] Öğretmen izin takibi
+- [x] Toplantı tutanakları, resmî yazı/evrak kayıt defteri
+- [ ] Sınav takvimi, demirbaş (sonraya)
 
 ### H. Teslim
 - [ ] Testler, ekran kontrolleri, yeni sürüm (Windows kurulum), README, kullanıcıya özet
+
+## Durum (29.11.2026 gece)
+- A–G büyük ölçüde tamamlandı; H (sürüm) yapılıyor: videolar yeni arayüzle yeniden kaydedildi, README güncellendi, v1.1.0 yayını.
