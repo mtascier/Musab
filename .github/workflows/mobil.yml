@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: android-apk
-  cancel-in-progress: true
+  # Sürüm derlemesi yarıda kesilmesin diye iptal edilmez; sırayla çalışır
+  cancel-in-progress: false
 
 jobs:
   android:
