@@ -220,8 +220,9 @@ function Ag() {
 
 function SmsAyar() {
   const [s, setS] = useState({ saglayici: 'yok', kullanici: '', sifre: '', baslik: '', adres: '' });
+  const [h, setH] = useState({ nobet: false, saat: '17:00' });
   const [mesaj, setMesaj] = useState('');
-  useEffect(() => { api<{ ayarlar: { sms: typeof s } }>('/api/yonetim/ayarlar').then((d) => setS({ ...s, ...d.ayarlar.sms })); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { api<{ ayarlar: { sms: typeof s; hatirlatma?: typeof h } }>('/api/yonetim/ayarlar').then((d) => { setS({ ...s, ...d.ayarlar.sms }); if (d.ayarlar.hatirlatma) setH({ ...h, ...d.ayarlar.hatirlatma }); }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   return (
     <>
       <p>Veli ve öğretmenlere toplu SMS göndermek için bir SMS firmasıyla anlaşmanız gerekir. Şu an <b>Netgsm</b> desteklenir. SMS ayarı yoksa mesajlar WhatsApp üzerinden tek tek veya liste olarak gönderilebilir.</p>
@@ -242,7 +243,13 @@ function SmsAyar() {
         )}
       </div>
       {s.saglayici === 'netgsm' && <p className="soluk" style={{ fontSize: 13 }}>Netgsm panelinde "API işlemleri" bölümünden API erişimini açın; IP kısıtı kullanıyorsanız okulun internet IP adresini ekleyin. Şifre bu bilgisayarda saklanır, diğer kullanıcılara gösterilmez.</p>}
-      <button className="btn birincil" onClick={async () => { await api('/api/yonetim/ayarlar', { yontem: 'PUT', govde: { sms: s } }); setMesaj('Kaydedildi.'); setTimeout(() => setMesaj(''), 2000); }}>Kaydet</button> <span className="soluk">{mesaj}</span>
+      <h3 style={{ marginTop: 16 }}>Otomatik hatırlatmalar</h3>
+      <div className="araclar">
+        <label className="onay"><input type="checkbox" checked={h.nobet} onChange={(e) => setH({ ...h, nobet: e.target.checked })} /> Her gün şu saatte, ertesi gün nöbetçi olan öğretmenlere SMS gönder:</label>
+        <input type="time" value={h.saat} onChange={(e) => setH({ ...h, saat: e.target.value })} />
+      </div>
+      <p className="soluk" style={{ fontSize: 13 }}>Program kurulu bilgisayar o saatte açık olmalıdır. Telefonu kayıtlı olmayan öğretmenlere gönderilmez.</p>
+      <button className="btn birincil" onClick={async () => { await api('/api/yonetim/ayarlar', { yontem: 'PUT', govde: { sms: s, hatirlatma: h } }); setMesaj('Kaydedildi.'); setTimeout(() => setMesaj(''), 2000); }}>Kaydet</button> <span className="soluk">{mesaj}</span>
     </>
   );
 }

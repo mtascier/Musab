@@ -27,10 +27,10 @@ Veriler okulun kendi bilgisayarında tutulur, her gün yedeklenir.
 **Günlük işler**
 - Yoklama (ders saati / gün boyu; öğretmenler kendi hesabından telefondan alabilir), günlük özet, öğrenci devamsızlık toplamları
 - e-Okul devamsızlık giriş listesi (tam / yarım gün, özürlü / özürsüz)
-- Mesaj: velilere ve öğretmenlere SMS (Netgsm), WhatsApp bağlantıları veya Excel listesi; gelmeyen öğrencilerin velilerine otomatik SMS
+- Mesaj: velilere ve öğretmenlere SMS (Netgsm), WhatsApp bağlantıları veya Excel listesi; gelmeyen öğrencilerin velilerine otomatik SMS; her akşam ertesi günün nöbetçilerine otomatik hatırlatma
 - Yerine görevlendirme (izin defterindeki izinliler otomatik görünür), nöbet çizelgesi, raporlar (ders yükü, ek ders, tebliğ listesi)
 
-**Okul defterleri** — Ajanda/görevler, duyurular (öğretmenler kendi ekranında görür), öğretmen izinleri, ziyaretçi defteri, veli görüşmeleri, toplantı tutanakları, evrak kayıt. Hepsi aranabilir, yazdırılabilir, Excel'e aktarılabilir.
+**Okul defterleri** — Ajanda/görevler, duyurular (öğretmenler kendi ekranında görür), öğretmen izinleri, ziyaretçi defteri, veli görüşmeleri, toplantı tutanakları, evrak kayıt, sınav takvimi, demirbaş. Hepsi aranabilir, yazdırılabilir, Excel'e aktarılabilir.
 
 **Telefondan kullanım**
 - Telefon ve tablete uygun arayüz (açılır menü); öğretmenler yoklamayı sınıfta telefondan alır

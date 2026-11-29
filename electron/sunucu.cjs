@@ -162,6 +162,41 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
     istek.end(govde);
   });
 
+  // ---- zamanlanmış hatırlatmalar (nöbet) ----
+  const hatirlatmaDenetle = async () => {
+    try {
+      const h = ayarlar.hatirlatma;
+      if (!h?.nobet || !depo.veri) return;
+      const simdi = new Date();
+      const hhmm = `${String(simdi.getHours()).padStart(2, '0')}:${String(simdi.getMinutes()).padStart(2, '0')}`;
+      const bugun = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, '0')}-${String(simdi.getDate()).padStart(2, '0')}`;
+      // Belirlenen saatten sonra, o gün henüz gönderilmediyse (bilgisayar o dakikada kapalı/meşgul olsa da)
+      if (hhmm < (h.saat || '17:00') || h.sonGonderim === bugun) return;
+      ayarlar.hatirlatma = { ...h, sonGonderim: bugun };
+      yaz('ayarlar.json', ayarlar);
+      const yarin = new Date(simdi.getTime() + 86400000);
+      const gun = (yarin.getDay() + 6) % 7; // 0 = pazartesi
+      const v = depo.veri;
+      if (gun >= (v.okul?.gunler?.length ?? 5)) return;
+      const tel = (no) => String(no ?? '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
+      const mesajlar = (v.nobetler ?? []).filter((n) => n.gun === gun).map((n) => {
+        const t = (v.ogretmenler ?? []).find((x) => x.id === n.ogretmenId);
+        const yer = (v.nobetYerleri ?? []).find((x) => x.id === n.yerId)?.ad ?? '';
+        return t && tel(t.telefon).length === 10 ? { no: tel(t.telefon), msg: `Sayın ${t.ad} ${t.soyad}, yarın (${v.okul.gunler[gun]}) ${yer} nöbetçisisiniz. ${v.okul.ad ?? ''}`.trim(), ad: `${t.ad} ${t.soyad}` } : null;
+      }).filter(Boolean);
+      if (!mesajlar.length) return;
+      const sonuc = await smsGonder(mesajlar);
+      kayitEkle({ kullaniciAdi: 'sistem', adSoyad: 'Otomatik' }, 'nöbet hatırlatma SMS', `${mesajlar.length} öğretmen, ${sonuc.basarili ? 'gönderildi' : 'hata: ' + (sonuc.hata ?? '')}`);
+      const kayit = { id: crypto.randomUUID(), zaman: new Date().toISOString(), kanal: 'sms', konu: 'Nöbet hatırlatma (otomatik)', metin: mesajlar[0].msg, alicilar: mesajlar.map((m) => ({ ad: m.ad, no: m.no })), durum: sonuc.basarili ? 'Gönderildi' : `Hata: ${sonuc.hata ?? ''}`, gonderen: 'Sistem' };
+      depo = { ...depo, surum: depo.surum + 1, veri: { ...v, mesajlar: [...(v.mesajlar ?? []), kayit] }, guncelleyen: 'Sistem', zaman: new Date().toISOString() };
+      yaz('veri.json', depo);
+      yayinla('veri', { surum: depo.surum, guncelleyen: 'Sistem' });
+    } catch (e) { gunluk('Hatırlatma hatası:', e); }
+  };
+  const zamanlayici = setInterval(hatirlatmaDenetle, 30 * 1000);
+  setTimeout(hatirlatmaDenetle, 3000);
+  zamanlayici.unref?.();
+
   // ---- statik dosyalar ----
   const statik = async (req, res, yol) => {
     let hedef = path.normalize(path.join(statikKlasor, decodeURIComponent(yol)));
@@ -409,6 +444,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
       if (alt === 'ayarlar' && yontem === 'PUT') {
         const b = await govdeOku(req);
         if (b.sms) ayarlar.sms = { ...ayarlar.sms, ...b.sms, sifre: b.sms.sifre && b.sms.sifre !== '••••••' ? b.sms.sifre : ayarlar.sms?.sifre ?? '' };
+        if (b.hatirlatma) ayarlar.hatirlatma = { ...ayarlar.hatirlatma, nobet: !!b.hatirlatma.nobet, saat: /^\d{2}:\d{2}$/.test(b.hatirlatma.saat) ? b.hatirlatma.saat : '17:00' };
         yaz('ayarlar.json', ayarlar);
         kayitEkle(ben, 'ayarları değiştirdi');
         return json(res, 200, { tamam: true });

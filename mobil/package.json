@@ -1,7 +1,7 @@
 {
   "name": "okul-ders-programi-mobil",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Okul Ders Programı Android uygulaması (okul sunucusuna bağlanır)",
   "scripts": {
     "android:hazirla": "cap add android && node android-ayarla.cjs && cap sync android",
