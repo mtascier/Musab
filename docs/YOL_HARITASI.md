@@ -76,6 +76,6 @@ Her oturum dönüşünde buradan devam edilir. [x] = bitti, [ ] = yapılacak, [~
 - [x] I. Telefona uygun arayüz (açılır menü, dar ekran düzenleri, yoklama telefondan rahat)
 - [x] J. Otomatik güncelleme: electron-updater; güncelleme adresi ayarlanabilir (varsayılan GitHub Sürümler); "Güncellemeleri denetle", indir, yeniden başlatıp kur; iş akışı latest.yml yükler
 - [x] K. Uzaktan destek: Yönetim → Destek: sürüm/sistem bilgisi, sunucu günlüğü, süreli destek hesabı (ör. 24 saat), destek paketi (tanılama dosyası), uzak masaüstü (AnyDesk vb.) yönlendirmesi; güncelleme sunucusundan duyuru/sürüm notu
-- [ ] L. Android uygulaması (Capacitor): okul sunucu adresi girilir, uygulama içinde açılır; GitHub Actions APK derler ve sürüme ekler. iPhone: Safari → Ana ekrana ekle (PWA)
+- [x] L. Android uygulaması (Capacitor): okul sunucu adresi girilir, uygulama içinde açılır; GitHub Actions APK derler ve sürüme ekler. iPhone: Safari → Ana ekrana ekle (PWA)
 - [x] M. Web sitesi (site/): tanıtım, özellikler, ekran görüntüleri, videolar, indirme; GitHub Pages iş akışı (site + deneme uygulaması)
-- [ ] N. Testler, sürüm v1.2.0, README, özet
+- [x] N. Testler, sürüm v1.2.0, README, özet

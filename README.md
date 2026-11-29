@@ -32,6 +32,15 @@ Veriler okulun kendi bilgisayarında tutulur, her gün yedeklenir.
 
 **Okul defterleri** — Ajanda/görevler, duyurular (öğretmenler kendi ekranında görür), öğretmen izinleri, ziyaretçi defteri, veli görüşmeleri, toplantı tutanakları, evrak kayıt. Hepsi aranabilir, yazdırılabilir, Excel'e aktarılabilir.
 
+**Telefondan kullanım**
+- Telefon ve tablete uygun arayüz (açılır menü); öğretmenler yoklamayı sınıfta telefondan alır
+- **Android uygulaması**: okul sunucusunun adresi bir kez yazılır (Yönetim → Ağ bağlantısı'ndaki karekod/adres)
+- iPhone ve diğerleri: tarayıcıdan okul adresine girip "Ana ekrana ekle"
+
+**Güncelleme ve uzaktan destek**
+- Program yeni sürümü kendisi denetler, indirir ve kapanırken kurar (Yönetim → Güncelleme); güncelleme adresi kendi sunucunuz olarak değiştirilebilir
+- Uzaktan destek (Yönetim → Uzaktan destek): süreli destek hesabı, tanılama/destek paketi, sunucu günlüğü, uzak masaüstü yönlendirmesi
+
 **Kullanıcılar ve yönetim**
 - Roller: Yönetici (müdür), Müdür yardımcısı, Öğretmen
 - Yönetim paneli: kullanıcı ekleme/şifre sıfırlama/kapatma, açık oturumlar, işlem kaydı (kim ne zaman ne yaptı), ağ adresi, SMS ayarları, günlük yedeklerden geri dönüş
@@ -44,6 +53,14 @@ Veriler okulun kendi bilgisayarında tutulur, her gün yedeklenir.
 3. Diğer bilgisayarlar için: *Yönetim → Ağ bağlantısı*'nda yazan adresi (ör. `http://192.168.1.20:4780`) o bilgisayarların tarayıcısına yazın. Windows güvenlik duvarı sorarsa "Özel ağlar"a izin verin. Program kurulu bilgisayar açık olmalıdır.
 
 Veriler `%APPDATA%/okul-ders-programi/okul-verisi` klasöründe durur (menü: *Ağ → Veri klasörünü aç*).
+
+## Android uygulaması
+
+Sürümler sayfasından **Okul-Ders-Programi-Android-x.y.z.apk** dosyasını telefona indirip kurun (bilinmeyen kaynaklardan yüklemeye izin vermeniz gerekebilir). Açılışta okul sunucusunun adresini yazın (ör. `192.168.1.20`). Telefon okulun Wi-Fi ağına bağlı olmalıdır.
+
+## Web sitesi
+
+`site/` klasöründeki tanıtım sitesi ve tarayıcıda denenebilen uygulama, `main` dalına gönderildiğinde GitHub Pages'te yayınlanır (`https://mtascier.github.io/Musab/`). Depo ayarlarında *Pages → Source: GitHub Actions* seçilmelidir.
 
 ## e-Okul hakkında
 
@@ -61,6 +78,6 @@ npm run paket:win    # Windows kurulum dosyası (Windows'ta)
 node electron/sunucu.cjs   # sadece sunucu (önce npm run build)
 ```
 
-GitHub Actions: her gönderimde test/derleme (CI); gönderim mesajında `[sürüm]` geçtiğinde veya `v*` etiketiyle Windows kurulum dosyası derlenip Sürümler sayfasına eklenir.
+GitHub Actions: her gönderimde test/derleme (CI); gönderim mesajında `[sürüm]` geçtiğinde veya `v*` etiketiyle Windows kurulum dosyası (+ otomatik güncelleme için latest.yml) ve Android APK derlenip Sürümler sayfasına eklenir. Android projesi `mobil/` klasöründedir (Capacitor).
 
 Teknik: React + TypeScript + Vite, Electron, Node.js yerleşik HTTP sunucusu (SSE ile anlık eşitleme, scrypt şifre özeti), pdf.js, mammoth, SheetJS, isteğe bağlı Anthropic Claude API.
