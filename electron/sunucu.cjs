@@ -190,6 +190,8 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
     const o = oturumBul(req);
 
     if (yol === '/api/durum' && yontem === 'GET') {
+      // Mobil uygulamanın bağlantı denetimi için (yalnızca bu uç, kimlik bilgisi olmadan)
+      res.setHeader('Access-Control-Allow-Origin', '*');
       return json(res, 200, { sunucu: true, surum: SURUM, uygulamaSurumu, kurulum: kullanicilar.length === 0, adresler: agAdresleri(), girisli: !!o });
     }
 

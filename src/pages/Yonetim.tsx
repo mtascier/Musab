@@ -192,6 +192,8 @@ function IslemKaydi() {
 
 function Ag() {
   const adresler = useOturum((s) => s.adresler);
+  const [karekod, setKarekod] = useState('');
+  useEffect(() => { if (adresler[0]) import('qrcode').then((q) => q.toDataURL(adresler[0].adres, { margin: 1, width: 320 })).then(setKarekod).catch(() => {}); }, [adresler]);
   const [veriKlasoru, setVeriKlasoru] = useState('');
   useEffect(() => { api<{ veriKlasoru: string }>('/api/yonetim/ayarlar').then((d) => setVeriKlasoru(d.veriKlasoru)); }, []);
   return (
@@ -201,6 +203,7 @@ function Ag() {
         <>
           <p>Okul ağına (aynı Wi-Fi veya kablolu ağ) bağlı başka bir bilgisayarda tarayıcıyı açıp adres çubuğuna şunu yazın:</p>
           {adresler.map((a) => <div key={a.adres} className="adres-kutu">{a.adres} <span className="soluk">({a.ad})</span></div>)}
+          {karekod && <div style={{ marginTop: 8 }}><img src={karekod} alt="Ağ adresi karekodu" width={160} height={160} /><div className="soluk" style={{ fontSize: 13 }}>Telefonun kamerasıyla okutunca giriş sayfası açılır. Android uygulamasında bu adres yazılır.</div></div>}
           <ul>
             <li>Bu bilgisayar (sunucu) açık ve program çalışıyor olmalıdır.</li>
             <li>Windows ilk açılışta güvenlik duvarı izni sorarsa <b>"Özel ağlar"</b> için izin verin.</li>
