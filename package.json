@@ -1,7 +1,7 @@
 {
   "name": "okul-ders-programi",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "description": "Okul müdürleri için kapsamlı ders programı hazırlama uygulaması (e-Okul / MEBBİS veri aktarımı destekli)",
   "scripts": {

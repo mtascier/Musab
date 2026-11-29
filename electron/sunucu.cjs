@@ -232,6 +232,8 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
 
     if (yol === '/api/kurulum' && yontem === 'POST') {
       if (kullanicilar.length) return json(res, 403, { hata: 'Kurulum zaten yapılmış' });
+      // İlk yönetici hesabı yalnızca programın kurulu olduğu bilgisayardan açılabilir
+      if (!['127.0.0.1', '::1', 'localhost'].includes(istemciIp(req))) return json(res, 403, { hata: 'İlk kurulum yalnızca programın kurulu olduğu bilgisayardan yapılabilir.' });
       const b = await govdeOku(req);
       if (!b.kullaniciAdi || !b.sifre || String(b.sifre).length < 6) return json(res, 400, { hata: 'Kullanıcı adı ve en az 6 karakterli şifre gerekli' });
       const k = { id: crypto.randomUUID(), kullaniciAdi: String(b.kullaniciAdi).trim().toLowerCase(), adSoyad: String(b.adSoyad ?? '').trim(), rol: 'yonetici', sifre: sifreOzet(String(b.sifre)), aktif: true };
@@ -305,7 +307,7 @@ function baslat({ port = 4780, veriKlasoru, statikKlasor, host = '0.0.0.0', gunl
       if (!y || !y.sinifId || !y.tarih || typeof y.saat !== 'number' || !Array.isArray(y.yoklar)) return json(res, 400, { hata: 'Eksik yoklama' });
       if (ben.rol === 'ogretmen') {
         const atama = (depo.veri.atamalar ?? []).find((a) => a.id === y.atamaId);
-        if (!atama || (atama.ogretmenId !== ben.ogretmenId && atama.ikinciOgretmenId !== ben.ogretmenId)) return json(res, 403, { hata: 'Bu ders size ait değil' });
+        if (!atama || atama.sinifId !== y.sinifId || (atama.ogretmenId !== ben.ogretmenId && atama.ikinciOgretmenId !== ben.ogretmenId)) return json(res, 403, { hata: 'Bu ders size ait değil' });
       }
       const liste = (depo.veri.yoklamalar ?? []).filter((x) => !(x.sinifId === y.sinifId && x.tarih === y.tarih && x.saat === y.saat));
       liste.push({ ...y, alan: ben.adSoyad || ben.kullaniciAdi, zaman: new Date().toISOString() });

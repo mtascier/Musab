@@ -33,7 +33,7 @@ describe('yerel ağ sunucusu', () => {
   let ogretmen = '';
   it('ilk kurulumda yönetici hesabı açılır, ikinci kurulum reddedilir', async () => {
     expect((await istek('/api/durum')).govde.kurulum).toBe(true);
-    const r = await istek('/api/kurulum', { govde: { kullaniciAdi: 'Mudur', adSoyad: 'Müdür', sifre: 'gizli123', veri: { siniflar: [], atamalar: [{ id: 'a1', ogretmenId: 't1' }, { id: 'a2', ogretmenId: 't2' }] } } });
+    const r = await istek('/api/kurulum', { govde: { kullaniciAdi: 'Mudur', adSoyad: 'Müdür', sifre: 'gizli123', veri: { siniflar: [], atamalar: [{ id: 'a1', ogretmenId: 't1', sinifId: 's1' }, { id: 'a2', ogretmenId: 't2', sinifId: 's1' }] } } });
     expect(r.durum).toBe(200);
     expect(r.govde.kullanici.rol).toBe('yonetici');
     yonetici = r.cerez;
@@ -61,6 +61,8 @@ describe('yerel ağ sunucusu', () => {
     const yoklama = { sinifId: 's1', tarih: '2026-12-01', saat: 0, yoklar: ['o1'], izinli: [], gec: [] };
     expect((await istek('/api/yoklama', { cerez: ogretmen, govde: { yoklama: { ...yoklama, atamaId: 'a1' } } })).durum).toBe(200);
     expect((await istek('/api/yoklama', { cerez: ogretmen, govde: { yoklama: { ...yoklama, atamaId: 'a2' } } })).durum).toBe(403);
+    // kendi dersi ama başka şube
+    expect((await istek('/api/yoklama', { cerez: ogretmen, govde: { yoklama: { ...yoklama, sinifId: 's9', atamaId: 'a1' } } })).durum).toBe(403);
   });
   it('şifre sıfırlanınca kullanıcının diğer oturumları kapanır', async () => {
     const liste = await istek('/api/yonetim/kullanicilar', { cerez: yonetici });
