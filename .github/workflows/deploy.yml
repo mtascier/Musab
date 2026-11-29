@@ -1,4 +1,4 @@
-name: GitHub Pages'e Yayınla
+name: Web Sitesi (GitHub Pages)
 
 on:
   push:
@@ -24,13 +24,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Deneme uygulamasını derle (/uygulama/)
+        run: npm run build
         env:
-          GITHUB_PAGES_BASE: /${{ github.event.repository.name }}/
+          GITHUB_PAGES_BASE: /${{ github.event.repository.name }}/uygulama/
+      - name: Siteyi ve uygulamayı birleştir
+        run: |
+          mkdir -p _site
+          cp -r site/* _site/
+          cp -r dist _site/uygulama
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: _site
 
   deploy:
     needs: build
