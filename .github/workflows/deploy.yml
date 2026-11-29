@@ -2,7 +2,8 @@ name: Web Sitesi (GitHub Pages)
 
 on:
   push:
-    branches: [main]
+    branches: [main, ccr-52fbf068-wu09dm]
+    paths: ['site/**', 'src/**', 'public/**', 'index.html', 'package.json', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,6 +35,8 @@ jobs:
           cp -r site/* _site/
           cp -r dist _site/uygulama
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

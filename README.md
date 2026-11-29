@@ -60,7 +60,7 @@ Sürümler sayfasından **Okul-Ders-Programi-Android-x.y.z.apk** dosyasını tel
 
 ## Web sitesi
 
-`site/` klasöründeki tanıtım sitesi ve tarayıcıda denenebilen uygulama, `main` dalına gönderildiğinde GitHub Pages'te yayınlanır (`https://mtascier.github.io/Musab/`). Depo ayarlarında *Pages → Source: GitHub Actions* seçilmelidir.
+`site/` klasöründeki tanıtım sitesi ve tarayıcıda denenebilen uygulama, varsayılan dala gönderildiğinde GitHub Pages'te yayınlanır (`https://mtascier.github.io/Musab/`). Depo ayarlarında *Pages → Source: GitHub Actions* seçilmelidir.
 
 ## e-Okul hakkında
 
