@@ -79,3 +79,8 @@ Her oturum dönüşünde buradan devam edilir. [x] = bitti, [ ] = yapılacak, [~
 - [x] L. Android uygulaması (Capacitor): okul sunucu adresi girilir, uygulama içinde açılır; GitHub Actions APK derler ve sürüme ekler. iPhone: Safari → Ana ekrana ekle (PWA)
 - [x] M. Web sitesi (site/): tanıtım, özellikler, ekran görüntüleri, videolar, indirme; GitHub Pages iş akışı (site + deneme uygulaması)
 - [x] N. Testler, sürüm v1.2.0, README, özet
+
+## Durum (29.11.2026, 04:50)
+- İkinci tur tamamlandı. Yayınlanan son sürüm: **v1.2.2** (Windows kurulum + taşınabilir + otomatik güncelleme dosyası + Android APK).
+- Ek olarak: sınav takvimi ve demirbaş defterleri, otomatik nöbet hatırlatma SMS'i, sunucu testleri, güvenlik düzeltmeleri.
+- Bekleyen (kullanıcı kararı): web sitesinin yayını için dalın `main` ile birleştirilmesi ve Pages'in açılması; öğretmen/öğrenci paneli ayrıntıları.
