@@ -17,9 +17,9 @@
     "sunucu": "vite build && node electron/sunucu.cjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "electron-updater": "^6.8.11",
-    "lucide-react": "^1.83.0",
+    "lucide-react": "^1.85.0",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
@@ -33,11 +33,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.5.0",
+    "electron": "^45.6.0",
     "electron-builder": "^26.18.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
