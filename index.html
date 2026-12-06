@@ -1,14 +1,56 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <meta name="theme-color" content="#1e40af" />
-    <title>Okul Ders Programı</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Işık Mantık Laboratuvarı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <div class="in">
+    <h1>Işık Mantık Laboratuvarı</h1>
+    <p>Elektrik yerine ışıkla 0 ve 1. Işık dalgalarının birbirini güçlendirmesi ve söndürmesiyle mantık kapıları kur, sonra bunlardan bir toplama makinesi yap.</p>
+    <nav class="tabs" id="tabs" aria-label="Dersler"></nav>
+  </div>
+</header>
+
+<main class="band">
+  <div class="lab in">
+    <div class="fig" id="fig">
+      <svg id="bench" role="group" aria-label="Optik masa: lazerler, camlar ve dedektörler"></svg>
+      <div id="adder" hidden></div>
+    </div>
+
+    <section class="panel" id="panel">
+      <h2 id="ltitle"></h2>
+      <p class="lead" id="llead"></p>
+      <div class="sws" id="sws"></div>
+      <p class="hint" id="hint"></p>
+      <div id="scopes"></div>
+      <div id="ttwrap">
+        <div class="scroll"><table id="tt"></table></div>
+        <p class="cap">Doğruluk tablosu: bütün olasılıklar. Bir satıra tıklayınca girişler o duruma geçer.</p>
+      </div>
+      <div class="body" id="lbody"></div>
+      <div id="extra"></div>
+      <div class="pn">
+        <button class="sw" id="prev" type="button">Önceki ders</button>
+        <button class="sw" id="next" type="button">Sonraki ders</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="band foot">
+  <div class="in">
+    <p>Bu bir öğretim modeli. Işık şiddetleri basitleştirildi, ayırıcılardaki güç kaybı yok sayıldı. Girişim, dedektör eşiği ve ışık-elektrik-ışık dönüşümü ise gerçek optik sistemlerdeki fikirlerin aynısı.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
 </html>
